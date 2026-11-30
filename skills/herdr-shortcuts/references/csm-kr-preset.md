@@ -14,8 +14,14 @@ herdr-app 0.1.15, Windows, 2026-11-12 기준. 모두 `keys.json`의 `global` 섹
 | `alt-shift-←↑→↓` | `pane.swap:<방향>` | 추가. pane 자리 바꾸기 |
 | `alt-h` `j` `k` `l` | 없음 | 삭제. 기본값은 `pane.go:<방향>` |
 | `alt-shift-h` `j` `k` `l` | 없음 | 삭제. 기본값은 `pane.swap:<방향>` |
+| `ctrl-shift-left` / `ctrl-shift-right` | `tab.prev` / `tab.next` | 추가. 이전 / 다음 탭으로 전환 |
+| `alt-[` / `alt-]` | 없음 | 삭제. 기본값은 `tab.prev` / `tab.next` |
 
-기본값의 `ctrl-shift-pageup` / `ctrl-shift-pagedown`(`space.prev` / `space.next`)은 그대로 둔다.
+기본값의 `ctrl-shift-pageup` / `ctrl-shift-pagedown`(`space.prev` / `space.next`)은 그대로 둔다. 탭 전환의 다른 기본 키(`ctrl-tab` / `ctrl-shift-tab`, `ctrl-pagedown` / `ctrl-pageup`)도 그대로 둔다.
+
+## Ctrl+Shift+화살표
+
+`↑/↓`는 스페이스, `←/→`는 탭이다. `Ctrl+Shift+←/→`는 Herdr가 가로채므로 터미널 안 프로그램에는 가지 않는다.
 
 ## pane 키는 화살표로
 
@@ -36,7 +42,7 @@ pane 이동은 `Alt+화살표`, 자리 바꾸기는 `Alt+Shift+화살표`로 통
 Windows에서는 저장소 루트의 `keys.ps1`이 아래 일을 대신 한다(`install.ps1`이 부른다). 이 표를 바꾸면 `keys.ps1`의 목록도 같이 바꾼다.
 
 1. 대상 PC의 `keys.json`을 읽고, 위 키가 이미 다른 동작에 묶여 있는지 본다. 묶여 있으면 사용자에게 묻는다.
-2. 삭제·바꿈 줄을 먼저 빼고(`ctrl-shift-l`, `alt-up`/`alt-down`의 에이전트 전환, `alt-hjkl`, `alt-shift-hjkl`) 추가 줄을 넣는다. 모드 키 두 개는 그 모드를 `~/.config/herdr-app/mods/`에 넣은 PC에서만 넣는다(`mods/file-viewer/install.ps1`이 대신 넣어 준다).
+2. 삭제·바꿈 줄을 먼저 빼고(`ctrl-shift-l`, `alt-up`/`alt-down`의 에이전트 전환, `alt-hjkl`, `alt-shift-hjkl`, `alt-[`·`alt-]`의 탭 전환) 추가 줄을 넣는다. 모드 키 두 개는 그 모드를 `~/.config/herdr-app/mods/`에 넣은 PC에서만 넣는다(`mods/file-viewer/install.ps1`이 대신 넣어 준다).
 3. `keys.error`가 없고 `herdr-app status`의 `errors`가 비어 있는지 확인한다.
 
 설정을 더 바꾸고 저장소에도 남겨 달라는 요청을 받으면 이 표를 고쳐 커밋한다.

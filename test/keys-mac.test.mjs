@@ -18,15 +18,28 @@ const BASE = `{
   }
 }`;
 
-test("목록: 넣을 키 19개(기존 17개 + 미리보기 G, 경로 열기 Y), 뺄 키 8개. pane 이동은 Option+화살표", () => {
+test("목록: 넣을 키 19개(기존 17개 + 미리보기 G, 경로 열기 Y), 뺄 키 10개. pane 이동은 Option+화살표, 탭 전환은 Ctrl+Shift+←/→", () => {
   assert.equal(ADD.length, 19);
+  assert.deepEqual(ADD.filter(([, a]) => a === "tab.prev" || a === "tab.next"), [["ctrl-shift-left", "tab.prev"], ["ctrl-shift-right", "tab.next"]]);
   assert.deepEqual(ADD.filter(([, a]) => a.startsWith("mod.open:")), [["ctrl-shift-g", "mod.open:file-viewer"], ["ctrl-shift-y", "mod.open:path-picker"]]);
   assert.deepEqual(ADD.filter(([, a]) => a.startsWith("pane.go:")), [["alt-left", "pane.go:left"], ["alt-down", "pane.go:down"], ["alt-up", "pane.go:up"], ["alt-right", "pane.go:right"]]);
   assert.deepEqual(REMOVE, {
     "cmd-shift-l": "layout.switch", "cmd-shift-w": "pane.close",
     "alt-left": "send:\\u001bb", "alt-right": "send:\\u001bf",
     "alt-h": "pane.go:left", "alt-j": "pane.go:down", "alt-k": "pane.go:up", "alt-l": "pane.go:right",
+    "alt-[": "tab.prev", "alt-]": "tab.next",
   });
+});
+
+test("applyKeys: 옛 설정의 Option+[ / ] 탭 전환을 빼고 Ctrl+Shift+←/→로 바꾼다. 다른 동작에 묶인 Option+[는 둔다", () => {
+  const old = BASE.replace('"cmd-t": "tab.new",', '"cmd-t": "tab.new",\n    "alt-[": "tab.prev",\n    "alt-]": "tab.next",');
+  const keys = JSON.parse(applyKeys(old).raw);
+  assert.equal(keys.global["alt-["], undefined);
+  assert.equal(keys.global["alt-]"], undefined);
+  assert.equal(keys.global["ctrl-shift-left"], "tab.prev");
+  assert.equal(keys.global["ctrl-shift-right"], "tab.next");
+  const mine = JSON.parse(applyKeys(BASE.replace('"cmd-t": "tab.new",', '"cmd-t": "tab.new",\n    "alt-[": "app.help",')).raw);
+  assert.equal(mine.global["alt-["], "app.help");
 });
 
 test("applyKeys: 없는 키는 global 맨 앞에 목록 순서대로 넣고, 뺄 키 줄을 뺀다. 결과는 올바른 JSON이다", () => {

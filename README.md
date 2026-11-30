@@ -60,8 +60,7 @@ Herdr 안에서 VS Code를 열지 않고 파일을 바로 보는 미리보기 �
 | | Ctrl+Shift+Q ★ | 스페이스 닫기 (확인 창이 뜸) |
 | | Shift+F2 | 스페이스 이름 바꾸기 |
 | 탭 | Ctrl+1 ~ Ctrl+9 | N번째 탭 |
-| | Ctrl+Tab, Ctrl+PageDown, Alt+] | 다음 탭 |
-| | Ctrl+Shift+Tab, Ctrl+PageUp, Alt+[ | 이전 탭 |
+| | Ctrl+Shift+← / → ★ | 이전 / 다음 탭 (Ctrl+Shift+Tab / Ctrl+Tab, Ctrl+PageUp / PageDown도 됨) |
 | | Ctrl+Shift+T / Ctrl+Shift+W | 새 탭 / 탭 닫기 |
 | | F2 | 탭 이름 바꾸기 |
 | pane | Alt+← / → / ↑ / ↓ ★ | 그쪽 pane으로 이동 |
@@ -84,7 +83,8 @@ Herdr 안에서 VS Code를 열지 않고 파일을 바로 보는 미리보기 �
 | | Ctrl+Alt+Shift+Esc | 비상 탈출: 기본 화면으로 (바꿀 수 없음) |
 
 - 닫는 키는 범위가 작은 것부터 **X**(pane) → **W**(탭) → **Q**(스페이스) 순서입니다.
-- 기본값에서 뺀 키: Ctrl+Shift+L(레이아웃 전환), Alt+↑/↓의 에이전트 전환, Alt+H/J/K/L(pane 이동), Alt+Shift+H/J/K/L(자리 바꾸기). pane 키는 헷갈리지 않게 화살표로만 씁니다.
+- 기본값에서 뺀 키: Ctrl+Shift+L(레이아웃 전환), Alt+↑/↓의 에이전트 전환, Alt+H/J/K/L(pane 이동), Alt+Shift+H/J/K/L(자리 바꾸기), Alt+[ / ](탭 전환). pane 키는 헷갈리지 않게 화살표로만 씁니다.
+- Ctrl+Shift+화살표는 ↑/↓가 스페이스, ←/→가 탭입니다. Ctrl+Shift+←/→는 Herdr가 받으므로 터미널 안 프로그램에는 가지 않습니다.
 
 ## 직접 설치 (Windows)
 
@@ -99,7 +99,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Install
 `install.ps1`이 모드 두 개를 `~\.config\herdr-app\mods`로, 스킬을 `~\.claude\skills`로 복사하고 `mods\file-viewer\install.ps1`(링크 등록·단축키·도구)을 돌립니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
 
 - `install.ps1`은 ffmpeg·ffprobe·ffplay(`Gyan.FFmpeg`), mpv(`shinchiro.mpv`), Poppler(PDF), node, git, ssh, mermaid-cli를 확인하고 `-Install`이면 winget·npm으로 설치합니다.
-- 단축키는 `keys.ps1`이 맞춥니다. Ctrl+Shift+↑/↓(스페이스 전환), Ctrl+Shift+Q(스페이스 닫기), Ctrl+Shift+G·Y(모드), Alt+↑/↓(pane 이동), Alt+Shift+화살표(pane 자리 바꾸기)를 넣고 Ctrl+Shift+L(레이아웃 전환), Alt(+Shift)+H/J/K/L을 뺍니다. 자세한 건 위 [단축키](#단축키-windows) 표를 봅니다. `keys.json`을 통째로 덮지 않고 그 줄만 고치며, 다른 동작에 이미 쓰이는 키는 그대로 두고 알려 줍니다.
+- 단축키는 `keys.ps1`이 맞춥니다. Ctrl+Shift+↑/↓(스페이스 전환), Ctrl+Shift+Q(스페이스 닫기), Ctrl+Shift+G·Y(모드), Alt+↑/↓(pane 이동), Alt+Shift+화살표(pane 자리 바꾸기), Ctrl+Shift+←/→(탭 전환)를 넣고 Ctrl+Shift+L(레이아웃 전환), Alt(+Shift)+H/J/K/L, Alt+[ / ]를 뺍니다. 자세한 건 위 [단축키](#단축키-windows) 표를 봅니다. `keys.json`을 통째로 덮지 않고 그 줄만 고치며, 다른 동작에 이미 쓰이는 키는 그대로 두고 알려 줍니다.
 - Herdr 설정(`settings.json`)과 레이아웃은 기본값을 쓰므로 저장소에 넣지 않았습니다.
 - 다른 머신의 영상·그림은 ffmpeg·mpv가 sftp로 읽습니다. 그래서 `~/.ssh` 기본 키로 비밀번호 없이 접속돼야 합니다.
 - `gpui-kit.d.ts`(모드 API 설명)는 Herdr가 모드 폴더에 만들어 주므로 저장소에 넣지 않았습니다.

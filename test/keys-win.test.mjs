@@ -26,6 +26,8 @@ const BASE = `{
     "alt-down": "agent.next",
     "alt-up": "agent.prev",
     "ctrl-shift-l": "layout.switch",
+    "alt-]": "tab.next",
+    "alt-[": "tab.prev",
     "ctrl-shift-t": "tab.new"
   },
   "terminal": {
@@ -54,6 +56,16 @@ test("pane 이동·자리 바꾸기를 화살표로 통일하고 HJKL과 에이�
   for (const k of ["alt-h", "alt-j", "alt-k", "alt-l", "alt-shift-h", "alt-shift-j", "alt-shift-k", "alt-shift-l", "ctrl-shift-l"])
     assert.equal(g[k], undefined, k);
   assert.equal(g["ctrl-shift-t"], "tab.new");
+});
+
+test("탭 전환을 Ctrl+Shift+←/→로 바꾸고 Alt+[ / ]를 뺀다. 다른 동작에 묶인 Alt+[는 둔다", { skip }, () => {
+  const g = JSON.parse(run(BASE)).global;
+  assert.equal(g["ctrl-shift-left"], "tab.prev");
+  assert.equal(g["ctrl-shift-right"], "tab.next");
+  assert.equal(g["alt-["], undefined);
+  assert.equal(g["alt-]"], undefined);
+  const mine = JSON.parse(run(BASE.replace('"alt-[": "tab.prev"', '"alt-[": "app.help"'))).global;
+  assert.equal(mine["alt-["], "app.help");
 });
 
 test("두 번 돌려도 같다", { skip }, () => {

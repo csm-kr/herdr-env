@@ -18,6 +18,8 @@ $add = [ordered]@{
   'alt-shift-right' = 'pane.swap:right'
   'alt-shift-up'    = 'pane.swap:up'
   'alt-shift-down'  = 'pane.swap:down'
+  'ctrl-shift-left'  = 'tab.prev'             # 탭 전환은 Ctrl+Shift+←/→ (스페이스 전환 ↑/↓와 짝)
+  'ctrl-shift-right' = 'tab.next'
 }
 # 뺄 키: 이 동작에 묶여 있을 때만 뺀다. 넣기보다 먼저 한다(alt-up/down을 기본 동작에서 풀어야 넣을 수 있다)
 $remove = [ordered]@{
@@ -26,6 +28,7 @@ $remove = [ordered]@{
   'alt-down'     = 'agent.next'
   'alt-h' = 'pane.go:left';         'alt-j' = 'pane.go:down';         'alt-k' = 'pane.go:up';         'alt-l' = 'pane.go:right'
   'alt-shift-h' = 'pane.swap:left'; 'alt-shift-j' = 'pane.swap:down'; 'alt-shift-k' = 'pane.swap:up'; 'alt-shift-l' = 'pane.swap:right'
+  'alt-[' = 'tab.prev';             'alt-]' = 'tab.next'
 }
 
 if (-not (Test-Path -LiteralPath $KeysPath)) { throw "keys.json이 없습니다($KeysPath). Herdr를 한 번 실행한 뒤 다시 돌리세요." }

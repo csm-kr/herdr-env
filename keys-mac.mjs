@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 export const ADD = [
   ["ctrl-shift-t", "tab.new"],
   ["ctrl-shift-w", "tab.close"],
-  ["alt-[", "tab.prev"],
-  ["alt-]", "tab.next"],
+  ["ctrl-shift-left", "tab.prev"],
+  ["ctrl-shift-right", "tab.next"],
   ["ctrl-shift-up", "space.prev"],
   ["ctrl-shift-down", "space.next"],
   ["ctrl-shift-q", "space.close"],
@@ -34,10 +34,12 @@ export const ADD = [
 // 뺄 키: 이 동작에 묶여 있을 때만 뺀다.
 // terminal 섹션이 global보다 우선이라, Option+←/→ 단어 이동을 빼야 global의 pane 이동이 듣는다(단어 이동은 Option+B/F).
 // alt-h/j/k/l은 예전 설정에서 넣던 pane 이동이다. 화살표로 옮기면서 뺀다.
+// alt-[ / alt-]는 예전 설정에서 넣던 탭 전환이다. Ctrl+Shift+←/→로 옮기면서 뺀다.
 export const REMOVE = {
   "cmd-shift-l": "layout.switch", "cmd-shift-w": "pane.close",
   "alt-left": "send:\\u001bb", "alt-right": "send:\\u001bf",
   "alt-h": "pane.go:left", "alt-j": "pane.go:down", "alt-k": "pane.go:up", "alt-l": "pane.go:right",
+  "alt-[": "tab.prev", "alt-]": "tab.next",
 };
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -10,8 +10,8 @@ Mac 기본값은 `cmd` 키 위주다. 우리 설정은 `cmd` 기본 키를 거�
 |---|---|---|
 | `ctrl-shift-t` | `tab.new` | `cmd-t` |
 | `ctrl-shift-w` | `tab.close` | `cmd-w` |
-| `alt-[` | `tab.prev` | `ctrl-shift-w` 아래 |
-| `alt-]` | `tab.next` | `alt-[` 아래 |
+| `ctrl-shift-left` | `tab.prev` | `ctrl-shift-w` 아래 |
+| `ctrl-shift-right` | `tab.next` | `ctrl-shift-left` 아래 |
 | `ctrl-shift-up` | `space.prev` | `cmd-alt-[` |
 | `ctrl-shift-down` | `space.next` | `ctrl-shift-up` 아래 |
 | `ctrl-shift-q` | `space.close` | `cmd-n` (확인 창이 뜬다) |
@@ -38,7 +38,7 @@ Mac 기본값은 `cmd` 키 위주다. 우리 설정은 `cmd` 기본 키를 거�
 | `cmd-shift-w` | `pane.close` (창 닫기). 탭을 닫는 `ctrl-shift-w`와 글자가 같아 헷갈려서 뺐다. 창 닫기는 `ctrl-shift-x`만 쓴다 |
 | `alt-left` / `alt-right` (`terminal` 섹션) | `send:\u001bb` / `send:\u001bf` (터미널 안 단어 이동). 아래 "pane 키는 화살표로"를 본다 |
 
-예전 설정에서 넣던 `alt-h` `j` `k` `l`(`pane.go:<방향>`)이 남아 있으면 그것도 뺀다.
+예전 설정에서 넣던 `alt-h` `j` `k` `l`(`pane.go:<방향>`)과 `alt-[` / `alt-]`(`tab.prev` / `tab.next`)가 남아 있으면 그것도 뺀다. 탭 전환은 Windows와 같이 `Ctrl+Shift+←/→`로 한다(`↑/↓`는 스페이스).
 
 ## pane 키는 화살표로
 
@@ -63,7 +63,7 @@ pane 이동은 Windows와 같이 `Option+화살표`로 한다. vim 식 HJKL은 �
 저장소 맨 위의 `keys-mac.mjs`가 아래 일을 대신 한다(`install.sh`가 부른다). 이 표를 바꾸면 `keys-mac.mjs`의 목록도 같이 바꾼다.
 
 1. 대상 Mac의 `keys.json`을 읽고, 위 키가 이미 다른 동작에 묶여 있는지 본다. 묶여 있으면 사용자에게 묻는다.
-2. 뺄 줄을 먼저 빼고(`cmd-shift-l`, `cmd-shift-w`, 터미널의 `alt-left`·`alt-right`, 예전 `alt-hjkl`) 추가 19줄을 넣는다. 먼저 빼야 `alt-left`·`alt-right`가 겹친다고 나오지 않는다. 파일을 통째로 덮어쓰지 않는다. 그 Mac의 버전에 새로 생긴 기본 단축키가 사라진다. 모드 키 두 개는 그 모드를 `~/.config/herdr-app/mods/`에 넣은 Mac에서만 넣는다.
+2. 뺄 줄을 먼저 빼고(`cmd-shift-l`, `cmd-shift-w`, 터미널의 `alt-left`·`alt-right`, 예전 `alt-hjkl`, 예전 `alt-[`·`alt-]`) 추가 19줄을 넣는다. 먼저 빼야 `alt-left`·`alt-right`가 겹친다고 나오지 않는다. 파일을 통째로 덮어쓰지 않는다. 그 Mac의 버전에 새로 생긴 기본 단축키가 사라진다. 모드 키 두 개는 그 모드를 `~/.config/herdr-app/mods/`에 넣은 Mac에서만 넣는다.
 3. `settings.json`의 `option_as_alt`를 `"on"`으로 둔다.
 4. 적용을 확인한다.
 
