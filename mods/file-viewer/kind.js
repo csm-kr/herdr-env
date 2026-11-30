@@ -394,6 +394,35 @@ export function machineCandidates(path, first, remotes, localIsWindows) {
   return [null, ...rest];
 }
 
+// 복사한 확장자의 마지막 한 글자가 잘렸을 때만 영상 확장자를 보완한다.
+function completeVideoSuffix(path) {
+  const extension = extOf(path);
+  if (extension.length < 2 || kindOf(path) !== "other") return null;
+  const matches = KINDS.video.filter(value => value.length === extension.length + 1 && value.startsWith(extension));
+  if (matches.length !== 1) return null;
+  const last = matches[0].at(-1);
+  return path + (path.endsWith(extension.toUpperCase()) ? last.toUpperCase() : last);
+}
+
+// 정확한 경로를 먼저 찾고, 보완 경로를 하나로 좁혀 실제 존재를 확인한 경우에만 연다.
+export async function locateOpenCandidate(candidates, machines, existing) {
+  for (const on of machines) {
+    const c = await existing(candidates, on);
+    if (c) return { c, on };
+  }
+  const repairs = candidates.flatMap(candidate => {
+    const path = completeVideoSuffix(candidate.path);
+    return path ? [{ ...candidate, path }] : [];
+  });
+  if (repairs.length === 1) {
+    for (const on of machines) {
+      const c = await existing(repairs, on);
+      if (c) return { c, on };
+    }
+  }
+  return { c: candidates[0], on: machines[0] };
+}
+
 // 트리가 처음 뜰 때 미리보기 탭처럼 터미널이 없는 곳이면 폴더를 정할 수 없다.
 // 이 스페이스에 마지막으로 보낸 폴더(tree 메시지), 없으면 이 스페이스 터미널의 폴더, 그것도 없으면 스페이스 폴더.
 export function pickFolder({ tree, space, cwds }) {
@@ -475,16 +504,19 @@ export function rightOf(tabs, current) {
   return i < 0 ? tabs.length + 1 : i + 2;
 }
 
-// 영상 재생 창(mpv.exe): 바로 창을 띄우고 화면 가운데에 화면의 70% 크기로. Herdr 안 터미널(kitty) 재생은 1080p에서 끊겼다.
+// 사용자 mpv 설정에 유휴 모드가 켜져 있어도 미리보기 플레이어는 영상이 준비된 뒤 창을 띄우고 끝나면 닫는다.
+const MPV_PLAYBACK = ["--idle=no", "--force-window=no", "--keep-open=no"];
+
+// 영상 재생 창(mpv.exe)은 화면 가운데에 화면의 70% 크기로 띄운다.
 export function mpvWindowArgs({ src, at, title }) {
-  return ["--force-window=immediate", "--keep-open=no", "--autofit=70%x70%", "--geometry=50%:50%", `--title=${title}`,
+  return [...MPV_PLAYBACK, "--autofit=70%x70%", "--geometry=50%:50%", `--title=${title}`,
     ...(at > 0 ? [`--start=${at}`] : []), src];
 }
 
 // 장면 자리에 붙일 mpv 창: 테두리 없이 화면 밖에서 띄우고, 도우미(mpv-dock.ps1)가 Herdr에 딸리게 한 뒤 장면 자리로 옮긴다.
 // 영상을 읽을 때 창 크기를 영상에 맞춰 바꾸지 않게 하고, 탭을 떠나면 멈출 수 있도록 파이프를 연다.
 export function mpvDockArgs({ src, at, title, ipc }) {
-  return ["--force-window=immediate", "--keep-open=no", "--no-border", "--auto-window-resize=no", "--geometry=1x1+-32000+-32000",
+  return [...MPV_PLAYBACK, "--no-border", "--auto-window-resize=no", "--geometry=1x1+-32000+-32000",
     `--input-ipc-server=${ipc}`, `--title=${title}`, ...(at > 0 ? [`--start=${at}`] : []), src];
 }
 
@@ -607,12 +639,24 @@ export function parseLinkRequest(text, now, maxAge = 10000) {
   const [head, url = ""] = (text ?? "").replace(/^\uFEFF/, "").split(/\r?\n/);
   const stamp = /^\d+$/.test(head) ? Number(head) : NaN;
   if (!(now - stamp <= maxAge)) return null;
+  const link = parseViewerUrl(url);
+  return link ? { stamp, ...link } : null;
+}
+
+export function parseClipboardLink(text) {
+  const value = (text ?? "").trim();
+  if (!value || value.length > 4096 || /[\r\n]/.test(value)) return null;
+  const markdown = value.match(/\]\((herdrview:\/\/[^)]*)\)$/i);
+  return parseViewerUrl(markdown?.[1] ?? value);
+}
+
+function parseViewerUrl(url) {
   const m = url.trim().match(/^herdrview:\/\/([^/#]*)(\/[^#]*)(?:#t=(.*))?$/i);
   if (!m) return null;
   let path = m[2];
   try { path = decodeURIComponent(path); } catch {}
   if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1);
-  return { stamp, machine: m[1] || null, path, t: parseTime(m[3]) };
+  return { machine: m[1] || null, path, t: parseTime(m[3]) };
 }
 
 // 복사한 글이 한 줄짜리 상대 경로(output/html/detail-page.html, 끝에 #t= 가능)면 { rel, t }, 아니면 null.

@@ -11,7 +11,7 @@ import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState
 import * as fs from "fs/promises";
 import { shared, setShared } from "herdr";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
-import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
+import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
 
 function location(last) {
   const f = focused(), space = currentSpace(f, spaces());
@@ -323,11 +323,7 @@ async function animFrames(full, entry, on) {
 async function locate(candidates, first) {
   const remotes = readyRemotes(machines());
   const list = machineCandidates(candidates[0].path, first, remotes, window()?.platform === "windows");
-  for (const on of list) {
-    const c = await existing(candidates, on, true);
-    if (c) return { c, on };
-  }
-  return { c: candidates[0], on: list[0] };
+  return locateOpenCandidate(candidates, list, (items, on) => existing(items, on, true));
 }
 
 // 다른 머신 영상의 미리보기 이름. 파일이 바뀌면 수정 시각이 달라져 새로 만든다.
@@ -716,13 +712,15 @@ async function openFromClipboard(clip, cx, base = null) {
   const overlay = props().overlay, tab = focused()?.tab, viewer = (shared(VIEWERS) ?? {})[activeSpace()];
   const shown = tab !== viewer && panes().find(p => p.mod === NAME && p.tab === tab);
   let used = "";
-  try { used = localStorage.getItem("opened-clipboard") ?? ""; } catch {}
-  const fresh = base || (clip !== used && clip !== shared(COPIED)), request = fresh ? parseOpenRequest(clip) : null;
+  try { used = localStorage.getItem("opened-clipboard-path") ?? ""; } catch {}
+  const fresh = base || (clip !== used && clip !== shared(COPIED));
+  const link = fresh ? parseClipboardLink(clip) : null;
+  const request = link ? [[{ path: link.path, t: link.t }]] : fresh ? parseOpenRequest(clip) : null;
   try {
     if (request) {
-      try { localStorage.setItem("opened-clipboard", clip); } catch {}
+      try { localStorage.setItem("opened-clipboard-path", clip); } catch {}
       // 줄바꿈으로 잘린 경로는 후보가 여럿이다. 실제로 있는 머신과 가장 긴 후보를 고른다. B는 A와 같은 머신에서 찾는다.
-      const { c: a, on } = await locate(request[0], base ? base.on : location().on);
+      const { c: a, on } = await locate(request[0], link?.machine ?? (base ? base.on : location().on));
       // A가 다음 줄까지 이어 붙인 경로(꺾인 경로)로 있으면 B는 없다.
       const b = request[1] && !a.joined ? await existing(request[1], on) : null;
       // 폴더면 그 폴더를 트리로 연다(파일로 미리보려다 실패하던 것).
@@ -735,7 +733,7 @@ async function openFromClipboard(clip, cx, base = null) {
     // 상대 경로(output/html/detail-page.html)면 지금 터미널 폴더 아래에서 그 경로로 끝나는 것을 찾아, 가장 최근 것을 연다.
     const rel = fresh ? parseRelative(clip) : null;
     if (rel) {
-      try { localStorage.setItem("opened-clipboard", clip); } catch {}
+      try { localStorage.setItem("opened-clipboard-path", clip); } catch {}
       const loc = base ?? location(), on = loc?.on ?? null, found = loc?.cwd ? await findRelative(loc.cwd, on, rel.rel) : [];
       const hit = found.find(f => f.path === pickNewest(found));
       if (!hit) { notify({ title: "그 경로를 찾지 못했습니다", body: `${rel.rel} (${loc?.cwd ?? "폴더 모름"} 아래)`, level: "warning" }); return; }
@@ -770,8 +768,8 @@ export default class Files extends View {
         if (!link || String(link.stamp) === used) return openFromClipboard(clip, cx);
         try { localStorage.setItem("opened-link", String(link.stamp)); } catch {}
         try {
-          const { on } = await locate([{ path: link.path, t: link.t }], link.machine ?? location().on);
-          const { folder, file } = splitPath(link.path);
+          const { c: a, on } = await locate([{ path: link.path, t: link.t }], link.machine ?? location().on);
+          const { folder, file } = splitPath(a.path);
           setShared(TREE, { seq: Date.now(), space: activeSpace(), cwd: folder, on });
           await openInViewer({ folder, on, file, t: link.t, b: null }, cx);
         } finally { closeAndShow(props().overlay); }

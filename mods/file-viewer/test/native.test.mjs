@@ -5,16 +5,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mpvWindowArgs, mpvDockArgs, quoteArgs, dockRect, dockLine } from "../kind.js";
 
-test("mpvWindowArgs: 바로 창을 띄우고, 화면 가운데 70% 크기, 제목, 시작 시각", () => {
+test("mpvWindowArgs: 영상이 준비된 뒤 화면 가운데에 띄우고 파일이 끝나면 닫는다", () => {
   assert.deepEqual(mpvWindowArgs({ src: "sftp://u@h/a.mp4", at: 77, title: "a.mp4" }), [
-    "--force-window=immediate", "--keep-open=no", "--autofit=70%x70%", "--geometry=50%:50%", "--title=a.mp4", "--start=77", "sftp://u@h/a.mp4",
+    "--idle=no", "--force-window=no", "--keep-open=no", "--autofit=70%x70%", "--geometry=50%:50%", "--title=a.mp4", "--start=77", "sftp://u@h/a.mp4",
   ]);
   assert.ok(!mpvWindowArgs({ src: "C:\\a.mp4", at: 0, title: "a" }).some(a => a.startsWith("--start")));
 });
 
-test("mpvDockArgs: 테두리 없이, 창 크기를 영상에 맞춰 바꾸지 않고, 멈춤용 파이프를 연다", () => {
+test("mpvDockArgs: 영상이 준비된 뒤 도킹하고 재생이 끝나면 빈 창을 남기지 않는다", () => {
   assert.deepEqual(mpvDockArgs({ src: "C:\\a.mp4", at: 5, title: "a.mp4", ipc: "\\\\.\\pipe\\herdr-mpv-1" }), [
-    "--force-window=immediate", "--keep-open=no", "--no-border", "--auto-window-resize=no", "--geometry=1x1+-32000+-32000",
+    "--idle=no", "--force-window=no", "--keep-open=no", "--no-border", "--auto-window-resize=no", "--geometry=1x1+-32000+-32000",
     "--input-ipc-server=\\\\.\\pipe\\herdr-mpv-1", "--title=a.mp4", "--start=5", "C:\\a.mp4",
   ]);
 });
