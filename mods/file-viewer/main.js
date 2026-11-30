@@ -11,7 +11,7 @@ import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState
 import * as fs from "fs/promises";
 import { shared, setShared } from "herdr";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
-import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
+import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
 
 function location(last) {
   const f = focused(), space = currentSpace(f, spaces());
@@ -784,12 +784,18 @@ export default class Files extends View {
     // 장면 자리에 붙인 mpv 창: 0.1초마다 놓일 자리와 보일지(이 탭이 앞에 있는지)를 도우미에게 알린다.
     cx.timer.every(100, () => this.dockTick());
     // 움직이는 그림: 보이는 동안만 원래 프레임 간격대로 넘긴다(프레임이 바뀔 때만 다시 그린다).
-    cx.timer.every(50, cx => {
-      const a = this.anim;
-      if (!a || (this.role === "viewer" && focused()?.tab !== (shared(VIEWERS) ?? {})[this.space])) return;
-      const i = frameAt(a.durations, Date.now() - a.start);
-      if (i !== a.i) { a.i = i; cx.notify(); }
-    });
+    // 50ms마다 확인하면 67ms 간격 그림이 50·100ms로 들쭉날쭉 넘어가 끊겨 보여서, 다음 프레임까지 남은 시간만큼만 기다린다.
+    const animTick = cx => {
+      let wait = 50;
+      try {
+        const a = this.anim;
+        if (!a || (this.role === "viewer" && focused()?.tab !== (shared(VIEWERS) ?? {})[this.space])) return;
+        const elapsed = Date.now() - a.start, i = frameAt(a.durations, elapsed);
+        if (i !== a.i) { a.i = i; cx.notify(); }
+        wait = Math.max(8, nextFrameIn(a.durations, elapsed));
+      } finally { cx.timer.after(wait, animTick); }
+    };
+    cx.timer.after(50, animTick);
     // 미리보기 탭은 "file-viewer.play" 명령(keys.json이나 `herdr-app do file-viewer.play`)으로 지금 영상을 튼다.
     if (props()?.role === "viewer") cx.spawn(async cx => { for (;;) { const c = await nextCommand(); if (c === "play" && this.file && kindOf(this.file) === "video") this.play(cx); cx.notify(); } });
     this.entries = new Map(); this.folders = new Set(); this.pending = new Set(); this.marks = {};
@@ -876,7 +882,7 @@ export default class Files extends View {
       await fs.mkdir(`${appHome()}/data/file-viewer`, { recursive: true });
       this.docked = true; this.dockSent = null; this.dockTick();
       // 자리가 어긋나면 고칠 수 있게, 누른 장면의 bounds와 마우스 좌표로 구한 값, 처음 보낸 자리를 남긴다.
-      logDebug(`mpv 붙이기: anchor=${JSON.stringify(this.anchor)} → ${this.dockSent}`);
+      logDebug(`mpv 붙이기: anchor=${JSON.stringify(this.anchor)} zoom=${this.zoomNow} → ${this.dockSent}`);
       pid = Number(await powershell("param($exe, $a, $dock, $file, $ipc) $p = Start-Process -FilePath $exe -ArgumentList $a -PassThru; Start-Process powershell -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -MpvPid {1} -DockFile \"{2}\" -Ipc \"{3}\"' -f $dock, $p.Id, $file, $ipc); $p.Id",
         exe, quoteArgs(mpvDockArgs({ src, at, title, ipc })), osPath(`${appHome()}/mods/file-viewer/mpv-dock.ps1`), osPath(DOCK_FILE()), ipc));
     } else {
@@ -894,7 +900,7 @@ export default class Files extends View {
   }
 
   rootNow() {
-    return { x: this.rootBounds?.x ?? 0, y: this.rootBounds?.y ?? 0, width: this.size?.width ?? 0, height: this.size?.height ?? 0 };
+    return { x: this.rootBounds?.x ?? 0, y: this.rootBounds?.y ?? 0, width: this.winSize?.width ?? 0, height: this.winSize?.height ?? 0 };
   }
 
   // 붙인 mpv 창이 놓일 자리를 도우미(mpv-dock.ps1)가 읽는 dock.txt에 쓴다. 바뀔 때만 쓴다.
@@ -903,7 +909,7 @@ export default class Files extends View {
     if (!this.docked) return;
     const g = this.dockGeom, own = (shared(VIEWERS) ?? {})[this.space];
     const visible = Boolean(g && this.anchor) && (this.role !== "viewer" || focused()?.tab === own);
-    const line = dockLine(visible ? dockRect(this.anchor, { root: this.rootNow(), tree: g.tree, poster: g.poster }) : null, visible);
+    const line = dockLine(visible ? dockRect(this.anchor, { root: this.rootNow(), tree: g.tree, poster: g.poster, zoom: this.zoomNow }) : null, visible);
     if (line === this.dockSent) return;
     this.dockSent = line;
     fs.writeFile(DOCK_FILE(), line).catch(() => { this.dockSent = null; });
@@ -1620,6 +1626,9 @@ export default class Files extends View {
   render(cx) {
     if (props()?.overlay) return div();
     if (this.key() !== this.context?.key) this.refresh(cx);
+    // on_size_change와 누른 요소의 bounds는 창 좌표고, 여기서 주는 w·h는 앱 확대(zoom)배로 그려진다. 크기 계산은 모드 크기로 한다.
+    this.zoomNow = Number(settings().zoom) || 1;
+    if (this.winSize) { this.size = toUnits(this.winSize, this.zoomNow); this.wide = this.size.width >= 720; }
     const t = theme(), wide = this.wide, native = WIN() || MAC(), kind = this.file ? kindOf(this.file) : null;
     const button = (id, label, act) => div().id(id).flex_none().px(8).py(3).rounded(6).border_1().border_color(t.border).text_size(12).cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => act(cx)).child(label);
     const tree = () => v_flex().id("files-tree").min_h(0).overflow_y_scrollbar().p(6)
@@ -1681,8 +1690,8 @@ export default class Files extends View {
     // 우클릭 메뉴와 새 파일·폴더 이름 칸은 우클릭한 마우스 자리에 띄운다(바깥을 누르거나 Esc를 누르면 닫힌다).
     const at = (id, p, content) => Popup.new(id, div().size(1)).absolute().left(p?.x ?? 40).top(p?.y ?? 80).anchor("top_left").content(content);
     return v_flex().id("files").relative().size_full().min_h(0).when(role !== "tree", el => el.rounded(10).border_1().border_color(t.border)).overflow_hidden().bg(t.background).text_color(t.foreground).text_size(13)
-      .on_size_change((size, cx) => { this.size = size; this.wide = size.width >= 720; cx.notify(); })
-      .on_mouse_move((e, cx) => { this.pointer = e.local_position; if (e.bounds) this.rootBounds = e.bounds; if (!this.dragging) return; this.treeW = clampTree(this.dragging.w0 + e.position.x - this.dragging.x0, this.size?.width ?? 1200); cx.notify(); })
+      .on_size_change((size, cx) => { this.winSize = size; cx.notify(); })
+      .on_mouse_move((e, cx) => { this.pointer = e.local_position; if (e.bounds) this.rootBounds = e.bounds; if (!this.dragging) return; this.treeW = clampTree(this.dragging.w0 + (e.position.x - this.dragging.x0) / (this.zoomNow || 1), this.size?.width ?? 1200); cx.notify(); })
       .on_mouse_up("left", (_e, cx) => { if (!this.dragging) return; this.dragging = null; setShared(TREEW, this.treeW); cx.notify(); })
       .on_key_down((e, cx) => {
         if (e.keystroke === "ctrl-s" || e.keystroke === "cmd-s") this.save(cx);

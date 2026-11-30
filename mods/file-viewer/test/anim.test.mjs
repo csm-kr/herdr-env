@@ -1,7 +1,7 @@
 // 움직이는 GIF·WebP 테스트. 실행: node --test test/anim.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frameAt, isAnimatable, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles } from "../kind.js";
+import { frameAt, nextFrameIn, isAnimatable, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles } from "../kind.js";
 
 test("frameAt: 프레임별 간격(ms)을 따라 지난 시간에 맞는 프레임, 끝나면 처음부터", () => {
   const d = [100, 200, 100]; // 합 400
@@ -17,6 +17,28 @@ test("frameAt: 프레임별 간격(ms)을 따라 지난 시간에 맞는 프레�
 test("frameAt: 간격이 0이거나 없으면 100ms로 본다(브라우저와 같은 처리)", () => {
   assert.equal(frameAt([0, 0], 150), 1);
   assert.equal(frameAt([], 500), 0);
+});
+
+// 50ms마다 확인하면 67ms 간격 그림이 50·100ms로 들쭉날쭉 넘어가 끊겨 보인다. 다음 프레임까지 남은 시간만큼만 기다린다.
+test("nextFrameIn: 다음 프레임으로 넘어갈 때까지 남은 시간(ms). 끝나면 처음부터", () => {
+  const d = [100, 200, 100]; // 합 400
+  assert.equal(nextFrameIn(d, 0), 100);
+  assert.equal(nextFrameIn(d, 99), 1);
+  assert.equal(nextFrameIn(d, 100), 200);
+  assert.equal(nextFrameIn(d, 250), 50);
+  assert.equal(nextFrameIn(d, 400), 100);
+  assert.equal(nextFrameIn(d, 1350), 150);
+});
+
+test("nextFrameIn: 간격이 0이거나 없으면 100ms로 본다(frameAt과 같게)", () => {
+  assert.equal(nextFrameIn([0, 0], 150), 50);
+  assert.equal(nextFrameIn([], 500), 100);
+});
+
+test("nextFrameIn: 67ms 간격 그림을 남은 시간대로 넘기면 프레임마다 67ms씩 고르게 보인다", () => {
+  const d = Array(10).fill(67), shown = [];
+  for (let t = 0, i = 0; i < 9; i++) { const wait = nextFrameIn(d, t); shown.push(wait); t += wait; assert.equal(frameAt(d, t), i + 1); }
+  assert.deepEqual([...new Set(shown)], [67]);
 });
 
 test("isAnimatable: gif·webp·apng만", () => {

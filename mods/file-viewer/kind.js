@@ -222,6 +222,15 @@ export function frameAt(durations, elapsed) {
   return 0;
 }
 
+// 다음 프레임으로 넘어갈 때까지 남은 시간(ms). 이만큼만 기다렸다 넘기면 원래 간격대로 고르게 보인다(정해진 간격으로 확인하면 들쭉날쭉해진다).
+export function nextFrameIn(durations, elapsed) {
+  if (!durations.length) return 100;
+  const d = durations.map(x => (x > 0 ? x : 100)), total = d.reduce((a, b) => a + b, 0);
+  let t = elapsed % total;
+  for (let i = 0; i < d.length; i++) { if (t < d[i]) return d[i] - t; t -= d[i]; }
+  return d[0];
+}
+
 // HTML을 브라우저로 그린 그림의 캐시 이름(조각은 -0.png, -1.png …). 파일·수정 시각·크기·너비가 같으면 다시 그리지 않는다.
 export function htmlShotKey(path, mtime, size, width) {
   let h = 5381;
@@ -522,10 +531,19 @@ export function mpvDockArgs({ src, at, title, ipc }) {
 
 // 붙인 mpv 창이 놓일 자리(Herdr 창 안 좌표, 논리 px). ▶를 누른 순간의 장면 자리(anchor.poster)를 기준으로
 // 그 뒤 바뀐 뷰어 위치·크기와 트리 너비(트리+경계, 접었으면 0)만큼 옮긴다. 장면은 미리보기 칸 가운데에 있다.
+// anchor.poster·root는 창 좌표, now.poster·tree는 모드 크기라 앱 확대(now.zoom)를 곱해 창 좌표로 맞춘다.
 export function dockRect(anchor, now) {
-  const cx = anchor.poster.x + anchor.poster.width / 2 + (now.root.x - anchor.root.x) + (now.tree - anchor.tree + now.root.width - anchor.root.width) / 2;
+  const z = now.zoom > 0 ? now.zoom : 1, w = now.poster.w * z, h = now.poster.h * z;
+  const cx = anchor.poster.x + anchor.poster.width / 2 + (now.root.x - anchor.root.x) + ((now.tree - anchor.tree) * z + now.root.width - anchor.root.width) / 2;
   const cy = anchor.poster.y + anchor.poster.height / 2 + (now.root.y - anchor.root.y) + (now.root.height - anchor.root.height) / 2;
-  return { x: Math.round(cx - now.poster.w / 2), y: Math.round(cy - now.poster.h / 2), w: Math.round(now.poster.w), h: Math.round(now.poster.h) };
+  return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w: Math.round(w), h: Math.round(h) };
+}
+
+// 창 좌표 크기(on_size_change가 주는 값)를 모드 크기로 바꾼다. 모드가 준 w·h는 창에서 앱 확대(zoom)배로 그려지기 때문이다.
+export function toUnits(size, zoom) {
+  if (!size) return null;
+  const z = zoom > 0 ? zoom : 1;
+  return { width: Math.floor(size.width / z + 1e-3), height: Math.floor(size.height / z + 1e-3) };
 }
 
 // 도우미에게 넘기는 한 줄: "x y w h 보임(1/0)".
