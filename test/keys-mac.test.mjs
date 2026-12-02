@@ -18,10 +18,10 @@ const BASE = `{
   }
 }`;
 
-test("목록: 넣을 키 19개(기존 17개 + 미리보기 G, 경로 열기 Y), 뺄 키 10개. pane 이동은 Option+화살표, 탭 전환은 Ctrl+Shift+←/→", () => {
-  assert.equal(ADD.length, 19);
+test("목록: 넣을 키 20개(기존 17개 + 미리보기 G, 경로 열기 Y, git 그래프 H), 뺄 키 10개. pane 이동은 Option+화살표, 탭 전환은 Ctrl+Shift+←/→", () => {
+  assert.equal(ADD.length, 20);
   assert.deepEqual(ADD.filter(([, a]) => a === "tab.prev" || a === "tab.next"), [["ctrl-shift-left", "tab.prev"], ["ctrl-shift-right", "tab.next"]]);
-  assert.deepEqual(ADD.filter(([, a]) => a.startsWith("mod.open:")), [["ctrl-shift-g", "mod.open:file-viewer"], ["ctrl-shift-y", "mod.open:path-picker"]]);
+  assert.deepEqual(ADD.filter(([, a]) => a.startsWith("mod.open:")), [["ctrl-shift-g", "mod.open:file-viewer"], ["ctrl-shift-y", "mod.open:path-picker"], ["ctrl-shift-h", "mod.open:graph-toggle"]]);
   assert.deepEqual(ADD.filter(([, a]) => a.startsWith("pane.go:")), [["alt-left", "pane.go:left"], ["alt-down", "pane.go:down"], ["alt-up", "pane.go:up"], ["alt-right", "pane.go:right"]]);
   assert.deepEqual(REMOVE, {
     "cmd-shift-l": "layout.switch", "cmd-shift-w": "pane.close",
@@ -55,14 +55,14 @@ test("applyKeys: 없는 키는 global 맨 앞에 목록 순서대로 넣고, 뺄
   assert.equal(keys.terminal["alt-backspace"], "send:\u0017");
   assert.deepEqual(Object.keys(keys.global).slice(0, 2), [ADD[0][0], ADD[1][0]]);
   assert.equal(log.filter(l => l.kind === "conflict").length, 0);
-  assert.equal(log.filter(l => l.kind === "added").length, 19);
+  assert.equal(log.filter(l => l.kind === "added").length, 20);
   assert.equal(log.filter(l => l.kind === "removed").length, 4);
 });
 
 test("applyKeys: 두 번 돌려도 같다(이미 있는 키는 건드리지 않는다)", () => {
   const once = applyKeys(BASE).raw, twice = applyKeys(once);
   assert.equal(twice.raw, once);
-  assert.equal(twice.log.filter(l => l.kind === "has").length, 19);
+  assert.equal(twice.log.filter(l => l.kind === "has").length, 20);
   assert.equal(twice.log.filter(l => l.kind === "added" || l.kind === "removed").length, 0);
 });
 
@@ -97,7 +97,7 @@ test("applyKeys: 옛 설정의 Option+H/J/K/L pane 이동을 빼고 Option+화�
 test("applyKeys: global 섹션이 없으면 넣지 못했다고 알리고 글은 그대로 둔다", () => {
   const out = applyKeys(`{\n  "terminal": {}\n}`);
   assert.equal(out.raw, `{\n  "terminal": {}\n}`);
-  assert.equal(out.log.filter(l => l.kind === "nosection").length, 19);
+  assert.equal(out.log.filter(l => l.kind === "nosection").length, 20);
 });
 
 test("setOptionAsAlt: 값을 on으로 바꾸고 다른 설정은 건드리지 않는다. 없으면 넣는다", () => {

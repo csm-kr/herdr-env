@@ -4,7 +4,7 @@ herdr-app 0.1.15, macOS, 2026-11-12 기준. 앱에 들어 있는 Mac 기본 `key
 
 Mac 기본값은 `cmd` 키 위주다. 우리 설정은 `cmd` 기본 키를 거의 그대로 두고, Windows에서 쓰는 `ctrl-shift` 키와 `alt` 키를 같은 동작으로 얹는다. 그래서 두 OS에서 같은 손가락으로 같은 일을 한다.
 
-## 추가한 키 (19개)
+## 추가한 키 (20개)
 
 | 키 | 동작 | 넣는 자리 (같은 동작의 기본 키 바로 아래) |
 |---|---|---|
@@ -27,6 +27,7 @@ Mac 기본값은 `cmd` 키 위주다. 우리 설정은 `cmd` 기본 키를 거�
 | `alt-right` | `pane.go:right` | `alt-up` 아래 |
 | `ctrl-shift-g` | `mod.open:file-viewer` | 미리보기 탭 열기/돌아가기 (이 저장소의 `mods/file-viewer` 필요) |
 | `ctrl-shift-y` | `mod.open:path-picker` | 터미널 화면의 경로 골라 열기 (`mods/path-picker` 필요) |
+| `ctrl-shift-h` | `mod.open:graph-toggle` | 터미널 옆에 git 그래프 열기 / 닫기 (`mods/graph-toggle`, `mods/git-graph` 필요) |
 
 넣는 자리는 기능에 영향이 없다. 이 Mac의 파일과 같은 순서로 맞춰 두면 나중에 비교하기 쉬워서 적어 둔다.
 

@@ -68,6 +68,11 @@ test("탭 전환을 Ctrl+Shift+←/→로 바꾸고 Alt+[ / ]를 뺀다. 다른 
   assert.equal(mine["alt-["], "app.help");
 });
 
+test("git 그래프 열고 닫기를 Ctrl+Shift+H에 건다", { skip }, () => {
+  const g = JSON.parse(run(BASE)).global;
+  assert.equal(g["ctrl-shift-h"], "mod.open:graph-toggle");
+});
+
 test("두 번 돌려도 같다", { skip }, () => {
   const once = run(BASE);
   assert.equal(run(once), once);

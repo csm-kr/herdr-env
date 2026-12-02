@@ -8,7 +8,8 @@ herdr-env/
 │   └── herdr-shortcuts/     # Claude Code 스킬: 단축키 보기·바꾸기·검증, 내 단축키 목록(Windows·macOS)
 └── mods/
     ├── file-viewer/         # 미리보기 탭: 왼쪽 폴더 트리 + 오른쪽 미리보기 (Ctrl+Shift+G)
-    └── path-picker/         # 경로 열기: 터미널 화면의 경로를 골라 미리보기로 연다 (Ctrl+Shift+Y)
+    ├── path-picker/         # 경로 열기: 터미널 화면의 경로를 골라 미리보기로 연다 (Ctrl+Shift+Y)
+    └── graph-toggle/        # git 그래프 열고 닫기: 터미널 옆에 그 저장소의 커밋 그래프 (Ctrl+Shift+H)
 ```
 
 ## Claude Code로 세팅하기 (권장)
@@ -19,13 +20,13 @@ herdr-env/
    > https://github.com/csm-kr/herdr-env 를 받아서 저장소의 CLAUDE.md 순서대로 Herdr 환경을 설치해줘.
 
 3. Claude Code가 저장소를 받고, **그 PC의 운영체제를 스스로 알아내** 맞는 설치 스크립트를 돌립니다(Windows는 `install.ps1 -Install`, Mac은 `install.sh --install`). 모드·내 단축키·스킬·도구를 설치한 뒤 제대로 됐는지 확인합니다. winget 설치 중에 권한 확인 창이 뜨면 허용합니다.
-4. 끝나면 Herdr 터미널에서 **Ctrl+Shift+G**(미리보기 탭), **Ctrl+Shift+Y**(경로 열기)를 눌러 봅니다. 단축키 스킬은 Claude Code를 새로 열면 잡힙니다.
+4. 끝나면 Herdr 터미널에서 **Ctrl+Shift+G**(미리보기 탭), **Ctrl+Shift+Y**(경로 열기), **Ctrl+Shift+H**(git 그래프)를 눌러 봅니다. 단축키 스킬은 Claude Code를 새로 열면 잡힙니다.
 
 업데이트도 같은 방법으로 합니다: "herdr-env를 최신으로 받아서 다시 설치해줘".
 
 Windows와 Mac 모두 **같은 문장**을 쓰면 됩니다. Mac에서는 `install.sh`가 이렇게 합니다.
-- 모드 두 개(미리보기, 경로 열기)와 단축키 스킬을 설치합니다.
-- [Mac용 단축키 목록](skills/herdr-shortcuts/references/csm-kr-preset-mac.md)대로 `keys.json`을 맞춥니다. Ctrl+Shift·Option 키 19개를 넣고 Cmd+Shift+L·W를 뺍니다. pane 이동은 Option+화살표라서 터미널의 Option+←/→ 단어 이동을 빼고, 단어 이동은 Option+B/F로 합니다.
+- 모드 세 개(미리보기, 경로 열기, git 그래프 열고 닫기)와 단축키 스킬을 설치하고, git 그래프 모드를 GitHub에서 받습니다.
+- [Mac용 단축키 목록](skills/herdr-shortcuts/references/csm-kr-preset-mac.md)대로 `keys.json`을 맞춥니다. Ctrl+Shift·Option 키 20개를 넣고 Cmd+Shift+L·W를 뺍니다. pane 이동은 Option+화살표라서 터미널의 Option+←/→ 단어 이동을 빼고, 단어 이동은 Option+B/F로 합니다.
 - `option_as_alt`를 켭니다.
 - 빠진 도구(ffmpeg, mpv, node, mermaid-cli, Poppler)를 brew·npm으로 설치합니다.
 
@@ -48,6 +49,16 @@ Herdr 안에서 VS Code를 열지 않고 파일을 바로 보는 미리보기 �
 
 터미널 화면에서 절대·상대 경로를 모두 찾아 목록으로 보여 주고, 고르면 file-viewer로 엽니다. 어떤 에이전트(Claude Code, Codex 등)가 찍은 경로든 됩니다. 화면 폭에서 꺾여 두 줄이 된 경로도 이어 붙입니다.
 
+## git 그래프 (graph-toggle)
+
+Ctrl+Shift+H를 누르면 지금 터미널 오른쪽에 그 터미널 저장소의 커밋 그래프가 열리고, 다시 누르면 닫힙니다. VS Code의 Git Graph처럼 브랜치마다 색 줄기로 그립니다.
+
+- 그래프는 [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph)(MIT)의 `git-graph` 모드입니다. 남이 만든 모드라 이 저장소에 복사해 두지 않고, 설치 스크립트가 코드를 읽어 본 판(태그 `v0.3.3`)을 받아 `mods/git-graph`에 넣습니다. 새 판으로 올릴 때는 코드를 읽어 본 뒤 `install.ps1`·`install.sh`의 태그를 바꿉니다.
+- `graph-toggle`은 그 그래프를 키 하나로 열고 닫는 작은 모드입니다. 터미널 폴더를 그래프에 넘겨, 그래프를 눌러도 다른 폴더로 바뀌지 않습니다. 다른 머신의 터미널이면 폴더를 넘기지 않고 그래프가 포커스된 터미널을 따라갑니다.
+- 커밋을 누르면 바뀐 파일과 diff가 보이고, 커밋·체크아웃·fetch가 생기면 저절로 다시 그립니다. 브랜치 이름 더블클릭은 체크아웃, 우클릭은 git 작업 메뉴입니다(저장소를 바꾸는 작업은 먼저 확인 창이 뜹니다).
+- 원작자는 macOS에서만 시험했습니다. Windows에서는 한 저장소 그래프는 되고, 폴더 안 여러 저장소 목록(Manygit)은 `find`가 달라 안 됩니다.
+- 하루 한 번 GitHub에 새 판이 있는지 묻습니다(내 정보는 보내지 않음). 끄려면 그래프의 업데이트 창에서 Stop checking을 누릅니다.
+
 ## 단축키 (Windows)
 
 내 설정을 넣은 뒤의 단축키입니다. **★**는 기본값에서 바꾸거나 더한 키입니다. 전체 목록은 Herdr에서 Ctrl+Shift+/로 볼 수 있습니다. Mac은 [Mac용 단축키 목록](skills/herdr-shortcuts/references/csm-kr-preset-mac.md)을 봅니다.
@@ -68,8 +79,9 @@ Herdr 안에서 VS Code를 열지 않고 파일을 바로 보는 미리보기 �
 | | Ctrl+Shift+O / Ctrl+Shift+E | 오른쪽 / 아래로 나누기 |
 | | Ctrl+Shift+Z | pane 확대 토글 |
 | | Ctrl+Shift+X | pane 닫기 |
-| 모드 | Ctrl+Shift+G ★ | 미리보기 탭(file-viewer) 열기 / 돌아가기 |
+| 모드 | Ctrl+Shift+G ★ | 미리보기 탭(file-viewer) 열기 / 돌아가며 닫기 |
 | | Ctrl+Shift+Y ★ | 터미널 화면의 경로 골라 열기(path-picker) |
+| | Ctrl+Shift+H ★ | 터미널 옆에 git 그래프 열기 / 닫기(graph-toggle) |
 | | Ctrl+Shift+K | 모드 고르기 |
 | 터미널 | Ctrl+Shift+C, Ctrl+Insert | 복사 |
 | | Ctrl+Shift+V, Shift+Insert | 붙여넣기 (Ctrl+V는 그림 붙여넣기) |
@@ -96,10 +108,10 @@ cd herdr-env
 powershell -ExecutionPolicy Bypass -File install.ps1 -Install
 ```
 
-`install.ps1`이 모드 두 개를 `~\.config\herdr-app\mods`로, 스킬을 `~\.claude\skills`로 복사하고 `mods\file-viewer\install.ps1`(링크 등록·단축키·도구)을 돌립니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
+`install.ps1`이 모드 세 개를 `~\.config\herdr-app\mods`로 복사하고 git 그래프 모드를 받아 넣으며, 스킬을 `~\.claude\skills`로 복사하고 `mods\file-viewer\install.ps1`(링크 등록·단축키·도구)을 돌립니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
 
 - `install.ps1`은 ffmpeg·ffprobe·ffplay(`Gyan.FFmpeg`), mpv(`shinchiro.mpv`), Poppler(PDF), node, git, ssh, mermaid-cli를 확인하고 `-Install`이면 winget·npm으로 설치합니다.
-- 단축키는 `keys.ps1`이 맞춥니다. Ctrl+Shift+↑/↓(스페이스 전환), Ctrl+Shift+Q(스페이스 닫기), Ctrl+Shift+G·Y(모드), Alt+↑/↓(pane 이동), Alt+Shift+화살표(pane 자리 바꾸기), Ctrl+Shift+←/→(탭 전환)를 넣고 Ctrl+Shift+L(레이아웃 전환), Alt(+Shift)+H/J/K/L, Alt+[ / ]를 뺍니다. 자세한 건 위 [단축키](#단축키-windows) 표를 봅니다. `keys.json`을 통째로 덮지 않고 그 줄만 고치며, 다른 동작에 이미 쓰이는 키는 그대로 두고 알려 줍니다.
+- 단축키는 `keys.ps1`이 맞춥니다. Ctrl+Shift+↑/↓(스페이스 전환), Ctrl+Shift+Q(스페이스 닫기), Ctrl+Shift+G·Y·H(모드), Alt+↑/↓(pane 이동), Alt+Shift+화살표(pane 자리 바꾸기), Ctrl+Shift+←/→(탭 전환)를 넣고 Ctrl+Shift+L(레이아웃 전환), Alt(+Shift)+H/J/K/L, Alt+[ / ]를 뺍니다. 자세한 건 위 [단축키](#단축키-windows) 표를 봅니다. `keys.json`을 통째로 덮지 않고 그 줄만 고치며, 다른 동작에 이미 쓰이는 키는 그대로 두고 알려 줍니다.
 - Herdr 설정(`settings.json`)과 레이아웃은 기본값을 쓰므로 저장소에 넣지 않았습니다.
 - 다른 머신의 영상·그림은 ffmpeg·mpv가 sftp로 읽습니다. 그래서 `~/.ssh` 기본 키로 비밀번호 없이 접속돼야 합니다.
 - `gpui-kit.d.ts`(모드 API 설명)는 Herdr가 모드 폴더에 만들어 주므로 저장소에 넣지 않았습니다.
@@ -114,7 +126,7 @@ cd herdr-env
 ./install.sh --install
 ```
 
-`install.sh`가 모드 두 개를 `~/.config/herdr-app/mods`로, 스킬을 `~/.claude/skills`로 복사하고 `keys-mac.mjs`로 단축키와 `option_as_alt`를 맞춥니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
+`install.sh`가 모드 세 개를 `~/.config/herdr-app/mods`로 복사하고 git 그래프 모드를 받아 넣으며, 스킬을 `~/.claude/skills`로 복사하고 `keys-mac.mjs`로 단축키와 `option_as_alt`를 맞춥니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
 
 - 도구는 ffmpeg·ffprobe·ffplay(`brew install ffmpeg`), mpv, Poppler, node, mermaid-cli를 확인하고 `--install`이면 brew·npm으로 설치합니다. git·ssh·scp가 없으면 `xcode-select --install`을 안내만 합니다.
 - HTML·Mermaid·움직이는 그림은 그 Mac의 Chrome·Edge·Chromium으로 그립니다.

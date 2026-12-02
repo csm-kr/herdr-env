@@ -3,9 +3,10 @@
 #   ./install.sh             # 복사 + 단축키 + 빠진 도구 알려 주기
 #   ./install.sh --install   # 빠진 도구까지 brew/npm으로 설치
 # 하는 일
-#   1. mods/file-viewer, mods/path-picker를 ~/.config/herdr-app/mods 로 복사한다(같은 파일은 덮어쓴다).
+#   1. mods/file-viewer, mods/path-picker, mods/graph-toggle을 ~/.config/herdr-app/mods 로 복사한다(같은 파일은 덮어쓴다).
 #   2. 미리보기에 쓰는 도구(ffmpeg·ffprobe·ffplay, mpv, node, git, ssh·scp, mermaid-cli, Poppler)가 있는지 본다.
-#   3. keys-mac.mjs로 내 단축키(Ctrl+Shift·Option 키 19개 넣기, Cmd+Shift+L·W와 터미널의 Option+←/→ 단어 이동 빼기)와 option_as_alt를 맞춘다.
+#   2-1. git 그래프 모드(github.com/rabeeh-ta/herdr-git-graph)를 검토한 판(태그)으로 받아 mods/git-graph에 넣는다. Ctrl+Shift+H로 연다.
+#   3. keys-mac.mjs로 내 단축키(Ctrl+Shift·Option 키 20개 넣기, Cmd+Shift+L·W와 터미널의 Option+←/→ 단어 이동 빼기)와 option_as_alt를 맞춘다.
 #   4. skills/herdr-shortcuts를 ~/.claude/skills 로 복사한다.
 # herdrview: 링크 등록과 장면 자리에 붙는 mpv 창은 아직 Windows에서만 된다.
 set -euo pipefail
@@ -20,7 +21,7 @@ if [ "$(uname)" != "Darwin" ]; then echo "이 스크립트는 macOS용입니다.
 if [ ! -d "$app/mods" ]; then echo "Herdr 설정 폴더가 없습니다($app/mods). Herdr를 한 번 실행한 뒤 다시 돌리세요." >&2; exit 1; fi
 
 # 1. 모드 복사
-for m in file-viewer path-picker; do
+for m in file-viewer path-picker graph-toggle; do
   cp -R "$here/mods/$m" "$app/mods/"
   echo "모드 복사: $m → $app/mods/$m"
 done
@@ -56,6 +57,18 @@ else
   [ "$install" = 1 ] || echo '--install을 붙여 다시 실행하면 위 명령을 직접 실행합니다.'
 fi
 # mermaid-cli는 그 Mac의 Chrome·Edge·Chromium을 찾아 쓴다(PUPPETEER_SKIP_DOWNLOAD로 따로 받지 않는다).
+
+# 2-1. git 그래프: 남이 만든 모드라 이 저장소에 복사해 두지 않고, 코드를 읽어 본 판(태그)을 받는다. 올릴 때는 새 판을 읽어 본 뒤 태그를 바꾼다.
+graph_tag=v0.3.3
+if command -v git >/dev/null 2>&1; then
+  tmp="$(mktemp -d)"
+  if git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$graph_tag" https://github.com/rabeeh-ta/herdr-git-graph.git "$tmp/repo"; then
+    rm -rf "$app/mods/git-graph"
+    cp -R "$tmp/repo/mods/git-graph" "$app/mods/"
+    echo "모드 받기: git-graph $graph_tag → $app/mods/git-graph"
+  else yellow 'git 그래프 모드를 받지 못했습니다(인터넷 연결 확인). Ctrl+Shift+H는 받은 뒤에 됩니다.'; fi
+  rm -rf "$tmp"
+else yellow 'git이 없어 git 그래프 모드를 받지 못했습니다. xcode-select --install 뒤에 다시 돌리세요.'; fi
 
 # 3. 단축키와 option_as_alt
 if command -v node >/dev/null 2>&1; then node "$here/keys-mac.mjs" "$app"

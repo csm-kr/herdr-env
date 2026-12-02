@@ -12,6 +12,7 @@ $add = [ordered]@{
   'ctrl-shift-q'    = 'space.close'           # 스페이스 닫기(확인 창이 뜬다)
   'ctrl-shift-g'    = 'mod.open:file-viewer'  # 미리보기 탭
   'ctrl-shift-y'    = 'mod.open:path-picker'  # 경로 열기
+  'ctrl-shift-h'    = 'mod.open:graph-toggle' # git 그래프 열고 닫기
   'alt-up'          = 'pane.go:up'            # pane 이동은 Alt+화살표 (←→는 기본값)
   'alt-down'        = 'pane.go:down'
   'alt-shift-left'  = 'pane.swap:left'        # pane 자리 바꾸기는 Alt+Shift+화살표

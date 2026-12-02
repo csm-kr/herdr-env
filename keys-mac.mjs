@@ -30,6 +30,7 @@ export const ADD = [
   ["alt-right", "pane.go:right"],
   ["ctrl-shift-g", "mod.open:file-viewer"],
   ["ctrl-shift-y", "mod.open:path-picker"],
+  ["ctrl-shift-h", "mod.open:graph-toggle"],
 ];
 // 뺄 키: 이 동작에 묶여 있을 때만 뺀다.
 // terminal 섹션이 global보다 우선이라, Option+←/→ 단어 이동을 빼야 global의 pane 이동이 듣는다(단어 이동은 Option+B/F).

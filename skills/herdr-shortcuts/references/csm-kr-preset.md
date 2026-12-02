@@ -10,6 +10,7 @@ herdr-app 0.1.15, Windows, 2026-11-12 기준. 모두 `keys.json`의 `global` 섹
 | `ctrl-shift-l` | 없음 | 삭제. 기본값은 `layout.switch`(레이아웃 전환) |
 | `ctrl-shift-g` | `mod.open:file-viewer` | 추가. 미리보기 탭 열기/돌아가기 (이 저장소의 `mods/file-viewer` 필요) |
 | `ctrl-shift-y` | `mod.open:path-picker` | 추가. 터미널 화면의 경로 골라 열기 (`mods/path-picker` 필요) |
+| `ctrl-shift-h` | `mod.open:graph-toggle` | 추가. 터미널 옆에 git 그래프 열기 / 닫기 (`mods/graph-toggle`, `mods/git-graph` 필요) |
 | `alt-up` / `alt-down` | `pane.go:up` / `pane.go:down` | 바꿈. 기본값은 `agent.prev` / `agent.next`(에이전트 전환) |
 | `alt-shift-←↑→↓` | `pane.swap:<방향>` | 추가. pane 자리 바꾸기 |
 | `alt-h` `j` `k` `l` | 없음 | 삭제. 기본값은 `pane.go:<방향>` |
