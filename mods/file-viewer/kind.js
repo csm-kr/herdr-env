@@ -388,8 +388,9 @@ export function parseTime(text) {
 
 // Ctrl+Shift+G(복사한 경로 없음): 미리보기 탭이 아니면 그리로 가고(지금 탭을 기억), 미리보기 탭이면 기억한 탭으로 돌아간다.
 // current: 지금 탭, viewer: 이 스페이스의 미리보기 탭(없으면 null), back: 기억한 탭, tabs: 이 스페이스의 탭들.
-export function viewerToggle({ current, viewer, back, tabs }) {
-  if (viewer && current === viewer) return { action: "back", tab: tabs.includes(back) ? back : null };
+// 미리보기 탭에서 다시 누르면 돌아가면서 미리보기 탭을 닫는다(close). 저장 안 한 편집(dirty)이 있으면 남긴다.
+export function viewerToggle({ current, viewer, back, tabs, dirty = false }) {
+  if (viewer && current === viewer) return { action: "back", tab: tabs.includes(back) ? back : null, close: dirty ? null : viewer };
   return { action: "open", back: current };
 }
 

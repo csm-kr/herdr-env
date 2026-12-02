@@ -9,12 +9,16 @@ test("터미널 탭에서 누르면 미리보기 탭으로 가고, 지금 탭을
   assert.deepEqual(viewerToggle({ current: "t1", viewer: null, back: null, tabs: ["t1"] }), { action: "open", back: "t1" });
 });
 
-test("미리보기 탭에서 누르면 기억해 둔 탭으로 돌아간다", () => {
-  assert.deepEqual(viewerToggle({ current: "v", viewer: "v", back: "t2", tabs: ["t1", "t2", "v"] }), { action: "back", tab: "t2" });
+test("미리보기 탭에서 누르면 기억해 둔 탭으로 돌아가고 미리보기 탭은 닫는다", () => {
+  assert.deepEqual(viewerToggle({ current: "v", viewer: "v", back: "t2", tabs: ["t1", "t2", "v"] }), { action: "back", tab: "t2", close: "v" });
 });
 
-test("돌아갈 탭이 닫혔으면 tab은 null (바로 앞 탭으로 간다)", () => {
-  assert.deepEqual(viewerToggle({ current: "v", viewer: "v", back: "gone", tabs: ["t1", "v"] }), { action: "back", tab: null });
+test("돌아갈 탭이 닫혔으면 tab은 null (바로 앞 탭으로 간다). 미리보기 탭은 그래도 닫는다", () => {
+  assert.deepEqual(viewerToggle({ current: "v", viewer: "v", back: "gone", tabs: ["t1", "v"] }), { action: "back", tab: null, close: "v" });
+});
+
+test("저장 안 한 편집이 있으면 돌아가기만 하고 미리보기 탭은 남긴다", () => {
+  assert.deepEqual(viewerToggle({ current: "v", viewer: "v", back: "t2", tabs: ["t1", "t2", "v"], dirty: true }), { action: "back", tab: "t2", close: null });
 });
 
 test("rightOf는 지금 탭 바로 오른쪽 자리(1부터)", () => {

@@ -622,6 +622,8 @@ async function directory(path, on) {
 const DOCK_FILE = () => `${appHome()}/data/file-viewer/dock.txt`;
 const COPIED = "file-viewer.copied", TREEW = "file-viewer.treeWidth", REQUEST = "file-viewer.request", PLAYING = "file-viewer.playing", CLEANED = "file-viewer.cleaned";
 const OPEN = "file-viewer.open", TREE = "file-viewer.tree", VIEWERS = "file-viewer.viewers", BACK = "file-viewer.back";
+// 미리보기 탭마다 저장 안 한 편집이 있는지({스페이스: true}). Ctrl+Shift+G로 탭을 닫을 때 편집을 잃지 않게 본다.
+const DIRTY = "file-viewer.dirty";
 // herdrview: 링크 처리기(herdr-link.js)가 Ctrl+클릭한 주소를 적어 두는 곳.
 const LINK = "data/file-viewer/link.txt";
 // 영상 재생에 쓰는 mpv: PATH(where mpv)를 먼저, 없으면 흔한 설치 위치(mpvCandidates)에서 찾는다(한 번만).
@@ -687,11 +689,11 @@ async function openInViewer(msg, cx) {
   }
 }
 
-// Ctrl+Shift+G(복사한 경로 없음): 미리보기 탭이 아니면 그리로 가고, 미리보기 탭이면 원래 탭으로 돌아간다.
+// Ctrl+Shift+G(복사한 경로 없음): 미리보기 탭이 아니면 그리로 가고, 미리보기 탭이면 원래 탭으로 돌아가며 미리보기 탭을 닫는다.
 // 트리는 미리보기 탭 안에 있어서 탭과 같이 오간다.
 async function toggleViewer(cx) {
   const space = activeSpace(), viewer = (shared(VIEWERS) ?? {})[space];
-  const step = viewerToggle({ current: focused()?.tab, viewer: viewer && viewerAlive(viewer) ? viewer : null, back: (shared(BACK) ?? {})[space], tabs: tabIds(space) });
+  const step = viewerToggle({ current: focused()?.tab, viewer: viewer && viewerAlive(viewer) ? viewer : null, back: (shared(BACK) ?? {})[space], tabs: tabIds(space), dirty: Boolean((shared(DIRTY) ?? {})[space]) });
   // 떠나는 탭(터미널)의 폴더·머신을 같이 보내 트리가 그 스페이스의 폴더를 보여 주게 한다.
   if (step.action === "open") {
     const loc = location(), msg = folderRequest(loc);
@@ -702,6 +704,13 @@ async function toggleViewer(cx) {
     return openInViewer(msg, cx);
   }
   if (step.tab) run("tab.select", { id: step.tab }); else run("tab.prev");
+  if (!step.close) return;
+  // 탭이 닫히면 뷰어가 mpv를 끌 틈이 없어, 이 스페이스에서 틀던 창을 먼저 끈다.
+  const playing = shared(PLAYING);
+  if (playing?.pid && playing.space === space) { stopPlayer(playing.pid); setShared(PLAYING, null); }
+  // 곧바로 다시 열 때 직전 열기 요청(10초 안)이 되살아나 예전 파일이 다시 열리지 않게 지운다.
+  if (shared(OPEN)?.space === space) setShared(OPEN, null);
+  run("tab.close", { id: step.close });
 }
 
 // 단축키(Ctrl+Shift+G)로 불렸을 때: 터미널에서 복사해 둔 경로가 있으면 그 파일로 연다.
@@ -783,6 +792,8 @@ export default class Files extends View {
     cx.timer.every(1000, cx => this.followTick(cx));
     // 장면 자리에 붙인 mpv 창: 0.1초마다 놓일 자리와 보일지(이 탭이 앞에 있는지)를 도우미에게 알린다.
     cx.timer.every(100, () => this.dockTick());
+    // 저장 안 한 편집이 있는지 Ctrl+Shift+G 쪽에 알린다(바뀔 때만).
+    cx.timer.every(100, () => this.syncDirty());
     // 움직이는 그림: 보이는 동안만 원래 프레임 간격대로 넘긴다(프레임이 바뀔 때만 다시 그린다).
     // 50ms마다 확인하면 67ms 간격 그림이 50·100ms로 들쭉날쭉 넘어가 끊겨 보여서, 다음 프레임까지 남은 시간만큼만 기다린다.
     const animTick = cx => {
@@ -890,7 +901,14 @@ export default class Files extends View {
     }
     if (!pid) { this.native = null; this.docked = false; throw new Error("mpv를 띄우지 못했습니다"); }
     this.native = pid;
-    setShared(PLAYING, { pid });
+    setShared(PLAYING, { pid, space: this.space });
+  }
+
+  syncDirty() {
+    const dirty = this.role === "viewer" && Boolean(this.dirty);
+    if (this.role !== "viewer" || dirty === this.sentDirty) return;
+    this.sentDirty = dirty;
+    setShared(DIRTY, { ...(shared(DIRTY) ?? {}), [this.space]: dirty });
   }
 
   // 재생 창을 끈다.
