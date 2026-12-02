@@ -1,7 +1,7 @@
 // 움직이는 GIF·WebP 테스트. 실행: node --test test/anim.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { frameAt, nextFrameIn, isAnimatable, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles } from "../kind.js";
+import { frameAt, nextFrameIn, isAnimatable, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, animLayers } from "../kind.js";
 
 test("frameAt: 프레임별 간격(ms)을 따라 지난 시간에 맞는 프레임, 끝나면 처음부터", () => {
   const d = [100, 200, 100]; // 합 400
@@ -70,4 +70,22 @@ test("animFrameFiles: 캐시 안 프레임 경로. ffmpeg(GIF·APNG)는 png, Chr
   assert.deepEqual(animFrameFiles("cache/file-viewer", "anim-1-w800", 3, "webp"),
     ["cache/file-viewer/anim-1-w800-000.webp", "cache/file-viewer/anim-1-w800-001.webp", "cache/file-viewer/anim-1-w800-002.webp"]);
   assert.equal(animFrameFiles("c", "k", 1, "png")[0], "c/k-000.png");
+});
+
+// 프레임마다 그림 경로를 바꿔 끼우면 새 파일을 읽는 동안 자리가 비어 깜빡인다(MP4는 안 그렇다).
+// 직전에 보인 프레임을 아래에 깔고, 다음 프레임은 미리 읽어 둔다.
+test("animLayers: 지금 프레임 아래에 직전에 보인 프레임, 다음 프레임은 미리 읽을 것으로", () => {
+  const f = ["a", "b", "c", "d"];
+  assert.deepEqual(animLayers(f, 0, 1), { under: "a", top: "b", preload: "c" });
+  assert.deepEqual(animLayers(f, 1, 3), { under: "b", top: "d", preload: "a" }, "건너뛴 프레임이 아니라 실제로 보인 프레임을 깔고, 끝에서는 처음을 미리 읽는다");
+});
+
+test("animLayers: 처음(직전 없음)이나 같은 프레임이면 아래에 깔 것이 없다", () => {
+  const f = ["a", "b", "c"];
+  assert.deepEqual(animLayers(f, undefined, 0), { under: null, top: "a", preload: "b" });
+  assert.deepEqual(animLayers(f, 2, 2), { under: null, top: "c", preload: "a" });
+});
+
+test("animLayers: 프레임이 둘이면 미리 읽을 다음 프레임이 직전 프레임과 같아 따로 읽지 않는다", () => {
+  assert.deepEqual(animLayers(["a", "b"], 0, 1), { under: "a", top: "b", preload: null });
 });

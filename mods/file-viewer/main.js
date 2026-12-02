@@ -11,7 +11,7 @@ import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState
 import * as fs from "fs/promises";
 import { shared, setShared } from "herdr";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
-import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
+import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
 
 function location(last) {
   const f = focused(), space = currentSpace(f, spaces());
@@ -280,6 +280,16 @@ async function repoOf(cwd, on, timeout = 30000) {
   if (top?.code !== 0) return null;
   const prefix = top.stdout.trim(), root = await projectRootOf(cwd, on, prefix);
   return root ? { root, prefix } : null;
+}
+
+// 그림 한 장 또는 움직이는 그림의 지금 프레임을 w×h로 그린다. 움직이는 그림은 직전 프레임을 아래에 깔고(새 프레임을 읽는 동안 비지 않게),
+// 다음 프레임은 1px로 그 밑에 두어 미리 읽는다. 프레임 경로만 바꿔 끼우면 장마다 빈 자리가 보여 깜빡였다(MP4는 안 그렇다).
+function pictureEl(anim, path, w, h) {
+  if (!anim) return image(path).w(w).h(h);
+  const l = animLayers(anim.frames, anim.shown, anim.i), el = div().relative().w(w).h(h);
+  if (l.preload) el.child(image(l.preload).absolute().left(0).top(0).w(1).h(1));
+  if (l.under) el.child(image(l.under).absolute().left(0).top(0).w(w).h(h));
+  return el.child(image(l.top).absolute().left(0).top(0).w(w).h(h));
 }
 
 // 움직이는 GIF·WebP·APNG를 프레임 PNG와 프레임별 간격으로 풀어 캐시에 둔다(anim-frames.js, Chrome의 ImageDecoder).
@@ -802,7 +812,7 @@ export default class Files extends View {
         const a = this.anim;
         if (!a || (this.role === "viewer" && focused()?.tab !== (shared(VIEWERS) ?? {})[this.space])) return;
         const elapsed = Date.now() - a.start, i = frameAt(a.durations, elapsed);
-        if (i !== a.i) { a.i = i; cx.notify(); }
+        if (i !== a.i) { a.shown = a.i; a.i = i; cx.notify(); }
         wait = Math.max(8, nextFrameIn(a.durations, elapsed));
       } finally { cx.timer.after(wait, animTick); }
     };
@@ -1681,10 +1691,10 @@ export default class Files extends View {
       // 확대한 사진: 실제 배율로 그리고 스크롤로 움직인다. Ctrl+휠로 키우고 줄인다.
       : this.picture && box && !this.picture.clip && this.zoom != null ? div().id("files-zoom").flex_1().min_w(0).min_h(0).overflow_scrollbar()
         .on_scroll_wheel((e, cx) => { if (!e.modifiers?.control && !e.modifiers?.platform) return; this.zoomBy(e.delta.y > 0 ? 1 : -1, box); cx.stop_propagation(); cx.notify(); })
-        .child(image(this.anim ? this.anim.frames[this.anim.i] : this.picture.path).w(Math.round(this.picture.w * this.zoom)).h(Math.round(this.picture.h * this.zoom)))
+        .child(pictureEl(this.anim, this.picture.path, Math.round(this.picture.w * this.zoom), Math.round(this.picture.h * this.zoom)))
       : this.picture && box ? v_flex().flex_1().min_w(0).h_full().gap(8).items_center().justify_center().overflow_hidden()
         .when(!this.picture.clip, el => el.id("files-fit").on_scroll_wheel((e, cx) => { if (!e.modifiers?.control && !e.modifiers?.platform) return; this.zoomBy(e.delta.y > 0 ? 1 : -1, box); cx.stop_propagation(); cx.notify(); }))
-        .map(el => { const size = fit({ w: box.w, h: box.h - (this.picture.clip ? 26 : 0) }, this.picture.w, this.picture.h); if (!this.picture.clip || !native) return el.child(image(this.anim ? this.anim.frames[this.anim.i] : this.picture.path).w(size.w).h(size.h));
+        .map(el => { const size = fit({ w: box.w, h: box.h - (this.picture.clip ? 26 : 0) }, this.picture.w, this.picture.h); if (!this.picture.clip || !native) return el.child(pictureEl(this.anim, this.picture.path, size.w, size.h));
           // 영상은 장면 한가운데에 동그라미 안 세모를 올린다. 장면 어디를 눌러도 ‘▶ 재생’과 같다.
           const b = playBadge(size.w, size.h);
           this.dockGeom = { tree: sideTree ? treeW + 5 : 0, poster: size };

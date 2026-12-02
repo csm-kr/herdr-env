@@ -222,6 +222,14 @@ export function frameAt(durations, elapsed) {
   return 0;
 }
 
+// 움직이는 그림을 그릴 그림들. 프레임마다 경로를 바꿔 끼우면 새 파일을 읽는 동안 자리가 비어 깜빡이므로(MP4는 안 그렇다),
+// 직전에 실제로 보인 프레임(shown)을 지금 프레임(i) 아래에 깔고, 다음 프레임은 미리 읽어 둔다. 겹치는 것은 null.
+export function animLayers(frames, shown, i) {
+  const top = frames[i], under = shown != null && shown !== i ? frames[shown] ?? null : null;
+  const next = frames.length > 1 ? frames[(i + 1) % frames.length] : null;
+  return { under, top, preload: next && next !== top && next !== under ? next : null };
+}
+
 // 다음 프레임으로 넘어갈 때까지 남은 시간(ms). 이만큼만 기다렸다 넘기면 원래 간격대로 고르게 보인다(정해진 간격으로 확인하면 들쭉날쭉해진다).
 export function nextFrameIn(durations, elapsed) {
   if (!durations.length) return 100;
