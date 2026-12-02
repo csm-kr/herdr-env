@@ -1,7 +1,7 @@
 // Ctrl+Shift+H로 git 그래프(git-graph 모드)를 지금 터미널 옆에 열고 닫는 규칙 테스트. 실행: node --test test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { graphStep } from "../kind.js";
+import { graphStep, quarterPx, modPane } from "../kind.js";
 
 const term = (pane, tab, cwd, terminal = `t${pane}`) => ({ pane, tab, terminal, mod: null, cwd });
 
@@ -44,4 +44,24 @@ test("폴더를 모르거나 이 탭에 터미널이 없으면 폴더 없이 포
 
 test("포커스가 없으면 아무것도 안 한다", () => {
   assert.deepEqual(graphStep({ focused: null, panes: [], machine: null }), { action: "none" });
+});
+
+// 그래프는 화면 반이 아니라 4분의 1. 잠깐 연 측정 창(나눈 오른쪽 반)의 너비를 재서, 그래프를 연 뒤 경계를 그 반만큼 오른쪽으로 민다.
+test("측정 창 너비의 반만큼 경계를 밀어 그래프를 4분의 1로 만든다(앱 확대 배율을 뺀다)", () => {
+  assert.equal(quarterPx(800, 1), 400);
+  assert.equal(quarterPx(880, 1.1), 400);
+  assert.equal(quarterPx(801, 1), 401);
+});
+
+test("너비를 모르면 경계를 옮기지 않는다", () => {
+  assert.equal(quarterPx(0, 1), 0);
+  assert.equal(quarterPx(undefined, 1), 0);
+  assert.equal(quarterPx(800, undefined), 400);
+});
+
+test("이 탭에서 주어진 모드의 창을 찾는다(다른 탭 것은 아니다)", () => {
+  const panes = [{ pane: 5, tab: "b", terminal: null, mod: "git-graph", cwd: null }, term(1, "a", "/home/me/proj"),
+    { pane: 7, tab: "a", terminal: null, mod: "git-graph", cwd: null }];
+  assert.equal(modPane(panes, "a", "git-graph"), 7);
+  assert.equal(modPane(panes, "a", "graph-toggle"), null);
 });

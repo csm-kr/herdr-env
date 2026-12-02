@@ -16,3 +16,15 @@ export function graphStep({ focused, panes, machine }) {
   const folder = !remote && term?.cwd ? term.cwd : null;
   return { action: "open", pane: term?.pane ?? focused.pane, props: folder ? { folder } : {} };
 }
+
+// 그래프를 4분의 1로: 나눈 오른쪽 반(측정 창)의 너비가 width(창 좌표, 앱 확대 배율이 곱해진 값)면
+// 같은 자리에 연 그래프의 왼쪽 경계를 그 반만큼 오른쪽으로 민다. 너비를 모르면 0(안 민다).
+export function quarterPx(width, zoom) {
+  if (!(width > 0)) return 0;
+  return Math.round(width / (zoom > 0 ? zoom : 1) / 2);
+}
+
+// 이 탭(tab)에서 mod 모드가 든 창의 id. 없으면 null.
+export function modPane(panes, tab, mod) {
+  return panes.find(p => p.tab === tab && p.mod === mod)?.pane ?? null;
+}
