@@ -32,6 +32,12 @@ $remove = [ordered]@{
   'alt-[' = 'tab.prev';             'alt-]' = 'tab.next'
 }
 
+# 바꿀 키: 기본 동작에 묶여 있을 때만 새 동작으로 바꾼다(섹션은 그대로). 다른 동작에 묶였으면 둔다.
+#   Ctrl+V(terminal 섹션): 이 PC 터미널에 그림을 붙일 때 Claude Code가 읽는 Alt+V를 대신 보낸다(mods/image-paste).
+$swap = [ordered]@{
+  'ctrl-v' = @('terminal.paste_image', 'mod.open:image-paste')
+}
+
 if (-not (Test-Path -LiteralPath $KeysPath)) { throw "keys.json이 없습니다($KeysPath). Herdr를 한 번 실행한 뒤 다시 돌리세요." }
 $raw = [IO.File]::ReadAllText($KeysPath, [Text.Encoding]::UTF8)
 $orig = $raw
@@ -42,6 +48,14 @@ foreach ($k in $remove.Keys) {
   elseif ($raw -match (',\s*' + $pat)) { $raw = [regex]::Replace($raw, ',(\s*)' + $pat, '', 1) }   # 섹션의 마지막 줄
   else { continue }
   Write-Host "단축키 뺌: $k ($($remove[$k]))"
+}
+
+foreach ($k in $swap.Keys) {
+  $from, $to = $swap[$k]
+  $pat = '("' + [regex]::Escape($k) + '"\s*:\s*")' + [regex]::Escape($from) + '"'
+  if ($raw -notmatch $pat) { continue }
+  $raw = [regex]::Replace($raw, $pat, ('$1' + $to + '"'), 1)
+  Write-Host "단축키 바꿈: $k → $to (원래 $from)"
 }
 
 foreach ($k in $add.Keys) {

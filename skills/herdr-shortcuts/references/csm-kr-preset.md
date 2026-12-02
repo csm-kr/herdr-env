@@ -1,6 +1,6 @@
 # 기본값에서 바꾼 단축키
 
-herdr-app 0.1.15, Windows, 2026-11-12 기준. 모두 `keys.json`의 `global` 섹션이다.
+herdr-app 0.1.15, Windows, 2026-11-12 기준. `ctrl-v` 한 줄만 `terminal` 섹션이고 나머지는 모두 `keys.json`의 `global` 섹션이다.
 
 | 키 | 동작 | 기본값 대비 |
 |---|---|---|
@@ -17,8 +17,13 @@ herdr-app 0.1.15, Windows, 2026-11-12 기준. 모두 `keys.json`의 `global` 섹
 | `alt-shift-h` `j` `k` `l` | 없음 | 삭제. 기본값은 `pane.swap:<방향>` |
 | `ctrl-shift-left` / `ctrl-shift-right` | `tab.prev` / `tab.next` | 추가. 이전 / 다음 탭으로 전환 |
 | `alt-[` / `alt-]` | 없음 | 삭제. 기본값은 `tab.prev` / `tab.next` |
+| `ctrl-v` (`terminal`) | `mod.open:image-paste` | 바꿈. 기본값은 `terminal.paste_image`. 그림을 Claude Code에 붙인다 (`mods/image-paste` 필요) |
 
 기본값의 `ctrl-shift-pageup` / `ctrl-shift-pagedown`(`space.prev` / `space.next`)은 그대로 둔다. 탭 전환의 다른 기본 키(`ctrl-tab` / `ctrl-shift-tab`, `ctrl-pagedown` / `ctrl-pageup`)도 그대로 둔다.
+
+## Ctrl+V는 그림 붙여넣기 모드로
+
+Windows의 Herdr는 이 PC 터미널에서 Ctrl+V로 클립보드 글자만 붙인다. `image-paste`는 클립보드에 글자가 없고 이 PC의 Claude Code 창이면 Alt+V를 보내 그림으로 붙이고, 그 밖에는 원래 동작(`terminal.paste_image`)을 그대로 부른다. 다른 머신(SSH) 터미널에서는 원래대로 그림이 그 머신에 파일로 올라가고 경로가 붙는다. `keys.ps1`은 `ctrl-v`가 기본값일 때만 바꾸고, 사용자가 다른 동작에 묶었으면 둔다.
 
 ## Ctrl+Shift+화살표
 

@@ -31,7 +31,8 @@ const BASE = `{
     "ctrl-shift-t": "tab.new"
   },
   "terminal": {
-    "ctrl-shift-c": "terminal.copy"
+    "ctrl-shift-c": "terminal.copy",
+    "ctrl-v": "terminal.paste_image"
   }
 }`;
 
@@ -71,6 +72,12 @@ test("탭 전환을 Ctrl+Shift+←/→로 바꾸고 Alt+[ / ]를 뺀다. 다른 
 test("git 그래프 열고 닫기를 Ctrl+Shift+H에 건다", { skip }, () => {
   const g = JSON.parse(run(BASE)).global;
   assert.equal(g["ctrl-shift-h"], "mod.open:graph-toggle");
+});
+
+test("터미널의 Ctrl+V를 그림 붙여넣기 모드로 바꾼다. 사용자가 다른 동작에 묶었으면 둔다", { skip }, () => {
+  assert.equal(JSON.parse(run(BASE)).terminal["ctrl-v"], "mod.open:image-paste");
+  const mine = JSON.parse(run(BASE.replace('"ctrl-v": "terminal.paste_image"', '"ctrl-v": "terminal"'))).terminal;
+  assert.equal(mine["ctrl-v"], "terminal");
 });
 
 test("두 번 돌려도 같다", { skip }, () => {

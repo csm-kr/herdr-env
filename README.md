@@ -9,7 +9,8 @@ herdr-env/
 └── mods/
     ├── file-viewer/         # 미리보기 탭: 왼쪽 폴더 트리 + 오른쪽 미리보기 (Ctrl+Shift+G)
     ├── path-picker/         # 경로 열기: 터미널 화면의 경로를 골라 미리보기로 연다 (Ctrl+Shift+Y)
-    └── graph-toggle/        # git 그래프 열고 닫기: 터미널 옆에 그 저장소의 커밋 그래프 (Ctrl+Shift+H)
+    ├── graph-toggle/        # git 그래프 열고 닫기: 터미널 옆에 그 저장소의 커밋 그래프 (Ctrl+Shift+H)
+    └── image-paste/         # Windows: Claude Code에 그림을 Ctrl+V로 붙여넣기
 ```
 
 ## Claude Code로 세팅하기 (권장)
@@ -59,6 +60,10 @@ Ctrl+Shift+H를 누르면 지금 터미널 오른쪽에 그 터미널 저장소�
 - 원작자는 macOS에서만 시험했습니다. Windows에서는 한 저장소 그래프는 되고, 폴더 안 여러 저장소 목록(Manygit)은 `find`가 달라 안 됩니다.
 - 하루 한 번 GitHub에 새 판이 있는지 묻습니다(내 정보는 보내지 않음). 끄려면 그래프의 업데이트 창에서 Stop checking을 누릅니다.
 
+## Ctrl+V 그림 붙여넣기 (image-paste, Windows)
+
+Windows의 Herdr는 이 PC 터미널에서 Ctrl+V로 클립보드 글자만 붙이고, Claude Code는 그림을 Alt+V로 직접 읽습니다. `image-paste`는 Ctrl+V를 받아 클립보드에 글자가 없고 포커스된 창이 이 PC의 Claude Code면 그 터미널에 Alt+V를 보내(`hc keys`) `[Image #N]`으로 붙입니다. 그 밖에는(글자, codex·셸, 다른 머신 터미널) Herdr의 원래 Ctrl+V(`terminal.paste_image`)를 그대로 부릅니다. 다른 머신(SSH) 터미널에서는 원래대로 그림이 그 머신에 파일로 올라가고 그 경로(`…/herdr-paste-….png`)가 붙습니다. 메시지를 보내면 그 머신의 Claude Code가 파일을 열어 봅니다. `keys.ps1`이 `terminal` 섹션의 `ctrl-v`가 기본값(`terminal.paste_image`)일 때만 이 모드로 바꿉니다. macOS는 Ctrl+V가 프로그램으로 바로 가 Claude Code가 그림을 읽으므로 쓰지 않습니다.
+
 ## 단축키 (Windows)
 
 내 설정을 넣은 뒤의 단축키입니다. **★**는 기본값에서 바꾸거나 더한 키입니다. 전체 목록은 Herdr에서 Ctrl+Shift+/로 볼 수 있습니다. Mac은 [Mac용 단축키 목록](skills/herdr-shortcuts/references/csm-kr-preset-mac.md)을 봅니다.
@@ -85,6 +90,7 @@ Ctrl+Shift+H를 누르면 지금 터미널 오른쪽에 그 터미널 저장소�
 | | Ctrl+Shift+K | 모드 고르기 |
 | 터미널 | Ctrl+Shift+C, Ctrl+Insert | 복사 |
 | | Ctrl+Shift+V, Shift+Insert | 붙여넣기 (Ctrl+V는 그림 붙여넣기) |
+| | Ctrl+V ★ | 글자 붙여넣기. 그림만 복사돼 있으면 Claude Code에 그림으로 붙인다(image-paste) |
 | | Ctrl+Shift+F | 터미널 안 검색 |
 | | Ctrl+← / → , Ctrl+Backspace | 단어 단위 이동 / 지우기 |
 | 앱·화면 | Ctrl+Shift+P | 명령 팔레트 |
@@ -108,7 +114,7 @@ cd herdr-env
 powershell -ExecutionPolicy Bypass -File install.ps1 -Install
 ```
 
-`install.ps1`이 모드 세 개를 `~\.config\herdr-app\mods`로 복사하고 git 그래프 모드를 받아 넣으며, 스킬을 `~\.claude\skills`로 복사하고 `mods\file-viewer\install.ps1`(링크 등록·단축키·도구)을 돌립니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
+`install.ps1`이 모드 네 개(Ctrl+V 그림 붙여넣기 포함)를 `~\.config\herdr-app\mods`로 복사하고 git 그래프 모드를 받아 넣으며, 스킬을 `~\.claude\skills`로 복사하고 `mods\file-viewer\install.ps1`(링크 등록·단축키·도구)을 돌립니다. 여러 번 돌려도 되고, 업데이트할 때는 `git pull` 뒤 다시 돌리면 됩니다.
 
 - `install.ps1`은 ffmpeg·ffprobe·ffplay(`Gyan.FFmpeg`), mpv(`shinchiro.mpv`), Poppler(PDF), node, git, ssh, mermaid-cli를 확인하고 `-Install`이면 winget·npm으로 설치합니다.
 - 단축키는 `keys.ps1`이 맞춥니다. Ctrl+Shift+↑/↓(스페이스 전환), Ctrl+Shift+Q(스페이스 닫기), Ctrl+Shift+G·Y·H(모드), Alt+↑/↓(pane 이동), Alt+Shift+화살표(pane 자리 바꾸기), Ctrl+Shift+←/→(탭 전환)를 넣고 Ctrl+Shift+L(레이아웃 전환), Alt(+Shift)+H/J/K/L, Alt+[ / ]를 뺍니다. 자세한 건 위 [단축키](#단축키-windows) 표를 봅니다. `keys.json`을 통째로 덮지 않고 그 줄만 고치며, 다른 동작에 이미 쓰이는 키는 그대로 두고 알려 줍니다.

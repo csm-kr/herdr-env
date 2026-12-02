@@ -15,17 +15,17 @@
   | `Linux` | 리눅스 | 설치 스크립트가 없다. 아직 지원하지 않는다고 알리고 멈춘다 |
 
 - **Herdr 설정 폴더**: `~/.config/herdr-app`이 없으면 Herdr를 한 번 실행해 달라고 하고 멈춘다.
-- **덮어쓸 파일**: `~/.config/herdr-app/mods/file-viewer`, `path-picker`, `graph-toggle`이 이미 있으면 저장소 것과 비교한다(`gpui-kit.d.ts`는 빼고). 사용자가 직접 고친 흔적이 있으면 덮어쓰기 전에 묻는다.
+- **덮어쓸 파일**: `~/.config/herdr-app/mods/file-viewer`, `path-picker`, `graph-toggle`(Windows는 `image-paste`도)이 이미 있으면 저장소 것과 비교한다(`gpui-kit.d.ts`는 빼고). 사용자가 직접 고친 흔적이 있으면 덮어쓰기 전에 묻는다.
 
 ## 3. 설치
 저장소 폴더에서, 2번에서 알아낸 OS의 명령 하나를 돌린다. 두 스크립트는 같은 일을 한다.
 
 | 하는 일 | Windows (`install.ps1 -Install`) | macOS (`install.sh --install`) |
 |---|---|---|
-| 모드 세 개 복사 | `~\.config\herdr-app\mods` | `~/.config/herdr-app/mods` |
+| 모드 복사 | 네 개(`image-paste` 포함) → `~\.config\herdr-app\mods` | 세 개 → `~/.config/herdr-app/mods` |
 | git 그래프 모드 받기 | GitHub `rabeeh-ta/herdr-git-graph`의 태그 판 → `mods\git-graph` (git 필요) | 같음 → `mods/git-graph` |
 | 스킬 복사 | `~\.claude\skills` | `~/.claude/skills` |
-| 내 단축키 | `keys.ps1` (Ctrl+Shift+↑↓·Q·G·Y·H 넣기, L 빼기, pane 이동·자리 바꾸기를 Alt(+Shift)+화살표로, Alt(+Shift)+HJKL 빼기, 탭 전환을 Ctrl+Shift+←/→로 하고 Alt+[ / ] 빼기) | `keys-mac.mjs` (`references/csm-kr-preset-mac.md`의 20개 넣기, `cmd-shift-l`·`cmd-shift-w` 빼기, pane 이동을 Option+화살표로 하려고 터미널의 Option+←/→ 단어 이동과 예전 Option+HJKL·Option+[ / ] 빼기, `option_as_alt`를 `"on"`으로) |
+| 내 단축키 | `keys.ps1` (Ctrl+Shift+↑↓·Q·G·Y·H 넣기, L 빼기, pane 이동·자리 바꾸기를 Alt(+Shift)+화살표로, Alt(+Shift)+HJKL 빼기, 탭 전환을 Ctrl+Shift+←/→로 하고 Alt+[ / ] 빼기, terminal의 Ctrl+V를 `mod.open:image-paste`로 바꾸기) | `keys-mac.mjs` (`references/csm-kr-preset-mac.md`의 20개 넣기, `cmd-shift-l`·`cmd-shift-w` 빼기, pane 이동을 Option+화살표로 하려고 터미널의 Option+←/→ 단어 이동과 예전 Option+HJKL·Option+[ / ] 빼기, `option_as_alt`를 `"on"`으로) |
 | 빠진 도구 설치 | winget·npm (ffmpeg, mpv, node, git, ssh, mermaid-cli, Poppler) | brew·npm (ffmpeg, mpv, node, mermaid-cli, Poppler) |
 | `herdrview:` 링크 등록 | 한다 | 아직 안 한다 |
 
@@ -37,8 +37,8 @@
 두 OS 모두:
 - 2초 기다린 뒤 `~/.config/herdr-app/keys.error`가 없어야 한다.
 - `herdr-app status`의 `errors`가 비어 있어야 한다.
-- `~/.config/herdr-app/mods/file-viewer`, `path-picker`, `graph-toggle`, `git-graph`에서 `herdr-app check .`가 통과해야 한다.
-- 저장소의 `mods/file-viewer`, `mods/path-picker`, `mods/graph-toggle`에서 `node --test test/*.mjs`가 모두 통과해야 한다.
+- `~/.config/herdr-app/mods/file-viewer`, `path-picker`, `graph-toggle`, `git-graph`(Windows는 `image-paste`도)에서 `herdr-app check .`가 통과해야 한다.
+- 저장소의 `mods/file-viewer`, `mods/path-picker`, `mods/graph-toggle`(Windows는 `mods/image-paste`도)에서 `node --test test/*.mjs`가 모두 통과해야 한다.
 
 OS마다:
 - Windows: 레지스트리 `HKCU:\Software\Classes\herdrview\shell\open\command`가 설치된 `herdr-link.js`를 가리켜야 한다.

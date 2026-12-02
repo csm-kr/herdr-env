@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Ctrl+V 그림 붙여넣기",
+  "overlay": { "kind": "window", "width": 2, "height": 2, "frame": "none" }
+}
