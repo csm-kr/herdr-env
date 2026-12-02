@@ -28,3 +28,8 @@ export function quarterPx(width, zoom) {
 export function modPane(panes, tab, mod) {
   return panes.find(p => p.tab === tab && p.mod === mod)?.pane ?? null;
 }
+
+// 측정 창이 shared에 남긴 { token, width } 중 이번 런처(token)의 너비. 없으면 0.
+export function reportedWidth(report, token) {
+  return report?.token === token && report.width > 0 ? report.width : 0;
+}

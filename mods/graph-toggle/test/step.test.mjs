@@ -1,7 +1,7 @@
 // Ctrl+Shift+H로 git 그래프(git-graph 모드)를 지금 터미널 옆에 열고 닫는 규칙 테스트. 실행: node --test test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { graphStep, quarterPx, modPane } from "../kind.js";
+import { graphStep, quarterPx, modPane, reportedWidth } from "../kind.js";
 
 const term = (pane, tab, cwd, terminal = `t${pane}`) => ({ pane, tab, terminal, mod: null, cwd });
 
@@ -64,4 +64,12 @@ test("이 탭에서 주어진 모드의 창을 찾는다(다른 탭 것은 아�
     { pane: 7, tab: "a", terminal: null, mod: "git-graph", cwd: null }];
   assert.equal(modPane(panes, "a", "git-graph"), 7);
   assert.equal(modPane(panes, "a", "graph-toggle"), null);
+});
+
+// 측정 창은 잰 너비를 shared에 { token, width }로 남기고, 런처는 자기가 연 측정 창(같은 token)의 값만 쓴다.
+test("런처는 자기 측정 창이 남긴 너비만 읽는다(예전 값이나 다른 token은 무시)", () => {
+  assert.equal(reportedWidth({ token: "k1", width: 640 }, "k1"), 640);
+  assert.equal(reportedWidth({ token: "k0", width: 640 }, "k1"), 0);
+  assert.equal(reportedWidth(null, "k1"), 0);
+  assert.equal(reportedWidth({ token: "k1", width: 0 }, "k1"), 0);
 });
