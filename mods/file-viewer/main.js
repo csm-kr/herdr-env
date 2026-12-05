@@ -11,7 +11,7 @@ import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState
 import * as fs from "fs/promises";
 import { shared, setShared } from "herdr";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
-import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice } from "./kind.js";
+import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice, htmlAssets, htmlBundle } from "./kind.js";
 
 function location(last) {
   const f = focused(), space = currentSpace(f, spaces());
@@ -109,6 +109,29 @@ async function fetchRemote(on, path) {
   if (r.code !== 0) throw new Error(r.stderr || "scp failed");
   return local;
 }
+// 다른 머신의 HTML을 기본 앱으로 열 때: HTML 하나만 가져오면 상대 경로(../media/a.webp)로 부르는 그림·CSS가 빈칸이 된다.
+// 그래서 HTML과 그 파일들을 공통 폴더 기준 같은 모양으로 캐시에 놓는다. 폴더마다 scp 한 번. 없는 파일은 건너뛴다.
+async function fetchRemoteHtml(on, path) {
+  const target = await machineTarget(on), base = `${appHome()}/${CACHE}/remote-html/${remoteName(on, path).replace(/\.[^.]*$/, "")}`;
+  const scp = (files, dir) => exec("scp", ["-p", "-q", "-o", "BatchMode=yes", ...files.map(f => `${target}:${f}`), osPath(dir)], { timeout: 600000 });
+  const tmp = `${base}/.page.html`;
+  await fs.mkdir(base, { recursive: true });
+  const r = await exec("scp", ["-p", "-q", "-o", "BatchMode=yes", `${target}:${path}`, osPath(tmp)], { timeout: 600000 });
+  if (r.code !== 0) throw new Error(r.stderr || "scp failed");
+  const plan = htmlBundle(path, htmlAssets(await readTextFile(tmp).catch(() => "")));
+  const local = `${base}/${plan.html}`;
+  await fs.mkdir(local.slice(0, local.lastIndexOf("/")), { recursive: true });
+  await scp([path], local.slice(0, local.lastIndexOf("/")));
+  await Promise.all(plan.groups.map(async g => {
+    const dir = g.dir ? `${base}/${g.dir}` : base;
+    await fs.mkdir(dir, { recursive: true });
+    const res = await scp(g.files, dir).catch(e => ({ code: 1, stderr: String(e) }));
+    if (res.code !== 0) await logDebug(`HTML이 부르는 파일 일부를 못 가져옴(${g.dir}): ${res.stderr}`);
+  }));
+  return osPath(local);
+}
+// 기본 앱으로 열 파일을 이 PC에 둔다. HTML이면 부르는 파일도 같이.
+const fetchToOpen = (on, path) => kindOf(path) === "html" ? fetchRemoteHtml(on, path) : fetchRemote(on, path);
 // 트리 우클릭 "다운로드 폴더로 받기": 이 PC의 다운로드 폴더(사용자가 옮겼어도 그 자리)에 받고, 받은 경로를 돌려준다.
 // 같은 이름이 있으면 "이름 (1)"로 비켜 간다. 폴더도 통째로 받는다(다른 머신은 scp -r, 이 PC는 node cpSync).
 async function download(on, path) {
@@ -855,7 +878,7 @@ export default class Files extends View {
   open(cx) {
     const path = `${this.fileRoot}/${this.file}`, on = this.fileOn;
     cx.spawn(async () => {
-      try { await openFile(on ? await fetchRemote(on, path) : path); }
+      try { await openFile(on ? await fetchToOpen(on, path) : path); }
       catch (e) { notify({ title: "파일을 열지 못했습니다", body: String(e), level: "error" }); }
     });
   }
@@ -1383,7 +1406,7 @@ export default class Files extends View {
     // 탐색기로 다운로드 폴더를 연다(사용자가 옮겨 둔 자리도 shell:Downloads가 따라간다). explorer는 성공해도 1을 돌려준다.
     else if (id === "downloads") (WIN() ? exec("explorer", ["shell:Downloads"]) : exec("open", [`${home()}/Downloads`])).catch(() => null);
     else if (id === "open") cx.spawn(async () => {
-      try { await openFile(on ? await fetchRemote(on, full) : full); }
+      try { await openFile(on ? await fetchToOpen(on, full) : full); }
       catch (e) { notify({ title: "파일을 열지 못했습니다", body: String(e?.message ?? e), level: "error" }); }
     });
     else if (id === "download") cx.spawn(async () => {

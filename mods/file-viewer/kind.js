@@ -837,3 +837,36 @@ export function splitPath(path) {
   const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return { folder: path.slice(0, cut) || "/", file: path.slice(cut + 1) };
 }
+
+// HTML 글에서 그 HTML 기준 상대 경로로 부르는 파일(src·poster·<link href>·CSS url())을 찾는다.
+// 주소(https:, data:)·루트(/)·#은 뺀다. ?·# 뒤는 떼고 %인코딩은 푼다. 다른 머신의 HTML을 기본 앱으로 열 때 같이 가져온다.
+export function htmlAssets(text) {
+  const out = new Set();
+  const add = raw => {
+    let p = raw.replace(/&quot;|&#39;|&#x27;/g, "").replace(/&amp;/g, "&").trim().replace(/^['"]|['"]$/g, "");
+    if (!p || /^[a-z][a-z0-9+.-]*:/i.test(p) || p.startsWith("/") || p.startsWith("#")) return;
+    p = p.split(/[?#]/)[0];
+    try { p = decodeURIComponent(p); } catch {}
+    p = p.replace(/^(\.\/)+/, "");
+    if (p && !p.endsWith("/")) out.add(p);
+  };
+  for (const m of text.matchAll(/\b(?:src|poster)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) add(m[1] ?? m[2]);
+  for (const m of text.matchAll(/<link\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) add(m[1] ?? m[2]);
+  for (const m of text.matchAll(/(?<![\w$.])url\(\s*([^)]*?)\s*\)/g)) add(m[1]);
+  return [...out];
+}
+
+// 다른 머신의 HTML(절대 경로)과 그 HTML이 부르는 파일을 이 PC에 같은 모양으로 놓을 계획.
+// 모두를 담는 가장 깊은 공통 폴더를 기준으로 HTML 자리(html)와, 놓을 폴더별로 묶은 원격 파일(groups)을 돌려준다.
+export function htmlBundle(htmlPath, assets) {
+  const parts = p => { const out = []; for (const s of p.split("/")) { if (!s || s === ".") continue; if (s === "..") out.pop(); else out.push(s); } return out; };
+  const dirOf = p => p.slice(0, p.lastIndexOf("/"));
+  const html = "/" + parts(htmlPath).join("/");
+  const files = [...new Set(assets.map(a => "/" + parts(`${dirOf(html)}/${a}`).join("/")))].filter(f => f !== html).sort();
+  let common = parts(dirOf(html));
+  for (const f of files) { const d = parts(dirOf(f)); let i = 0; while (i < common.length && common[i] === d[i]) i++; common = common.slice(0, i); }
+  const rel = p => parts(p).slice(common.length).join("/");
+  const groups = new Map();
+  for (const f of files) { const d = rel(dirOf(f)); if (!groups.has(d)) groups.set(d, []); groups.get(d).push(f); }
+  return { html: rel(html), groups: [...groups].map(([dir, files]) => ({ dir, files })) };
+}
