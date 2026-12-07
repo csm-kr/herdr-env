@@ -516,6 +516,11 @@ export function rootStep({ current, root, back }) {
   return back ? { go: back, back: null, label: "↩ 원래 폴더" } : null;
 }
 
+// 새로고침 버튼: 트리는 늘 다시 읽고, 열린 파일은 고친 게 없고 지금 트리 폴더 기준일 때만 다시 읽는다.
+export function reloadFile({ file, dirty, fileRoot, root }) {
+  return Boolean(file) && !dirty && fileRoot === root;
+}
+
 // 새 미리보기 탭을 둘 자리: 지금 탭 바로 오른쪽(1부터). 모르는 탭이면 맨 끝.
 export function rightOf(tabs, current) {
   const i = tabs.indexOf(current);

@@ -11,7 +11,7 @@ import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState
 import * as fs from "fs/promises";
 import { shared, setShared } from "herdr";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
-import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice, htmlAssets, htmlBundle } from "./kind.js";
+import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice, htmlAssets, htmlBundle, reloadFile } from "./kind.js";
 
 function location(last) {
   const f = focused(), space = currentSpace(f, spaces());
@@ -1784,7 +1784,12 @@ export default class Files extends View {
         .when(tools && Boolean(this.file) && Boolean(this.inRepo) && kind !== "image" && kind !== "video" && kind !== "audio" && kind !== "pdf", el => el.child(button("files-diff", this.diff ? "git 변경 닫기" : "git 변경", cx => { if (this.diff) this.diff = null; else this.loadDiff(cx); cx.notify(); })))
         // 창 안 재생 중이면 끄는 버튼. mpv가 스스로 끝나면 1초 안에 사라진다.
         .when(Boolean(this.native), el => el.child(button("files-mpv-stop", "■ 재생 끄기", cx => { this.stopMpv(); cx.notify(); })))
-        .when(Boolean(this.root), el => el.child(button("files-copy", this.copied ? "복사됨 ✓" : "경로 복사", cx => {
+        // 새로고침: 폴더 목록·git 표시를 다시 읽고, 고친 게 없으면 열린 파일도 다시 연다.
+        .when(Boolean(this.root), el => el.child(button("files-refresh", "↻ 새로고침", cx => {
+          if (tools && reloadFile(this)) this.show(this.file, cx);
+          this.refresh(cx); cx.notify();
+        })))
+        .when(Boolean(this.root), el => el.child(button("files-copy",this.copied ? "복사됨 ✓" : "경로 복사", cx => {
           cx.write_to_clipboard(tools && this.file ? copyPath(this.fileRoot, this.file) : copyPath(this.root, null));
           // 방금 이 버튼으로 복사한 글은 Ctrl+Shift+G가 다시 열지 않고 토글로 둔다.
           setShared(COPIED, tools && this.file ? copyPath(this.fileRoot, this.file) : copyPath(this.root, null));
