@@ -10,6 +10,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState, Input, Popup } from "gpui-base";
 import * as fs from "fs/promises";
 import { shared, setShared } from "herdr";
+import { fileManagerCommands, fileManagerLabel, isWslMachine, windowsWslPath } from "./kind.js";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
 import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice, htmlAssets, htmlBundle, reloadFile } from "./kind.js";
 
@@ -94,10 +95,13 @@ const isRunning = async pid => WIN() ? (await exec("tasklist", ["/FI", `PID eq $
   : (await exec("kill", ["-0", String(pid)]).catch(() => null))?.code === 0;
 const stopPlayer = pid => pid && (WIN() ? exec("taskkill", ["/PID", String(pid), "/F"]) : exec("kill", [String(pid)])).catch(() => null);
 const probeDuration = async src => Number((await exec("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", "-i", src.startsWith("sftp://") ? src : osPath(src)], { timeout: 60000 }).catch(() => null))?.stdout.trim()) || 0;
+async function machineInfo(on) {
+  const machine = JSON.parse((await hc(["machine", "ls", "--json"])).stdout).machines.find(m => m.name === on);
+  if (!machine) throw new Error(`${on}: 머신 목록에 없습니다`);
+  return machine;
+}
 async function machineTarget(on) {
-  const target = JSON.parse((await hc(["machine", "ls", "--json"])).stdout).machines.find(m => m.name === on)?.target;
-  if (!target) throw new Error(`${on}: 머신 목록에 없습니다`);
-  return target;
+  return (await machineInfo(on)).target;
 }
 // 다른 머신의 파일은 scp로 이 PC의 캐시에 가져와서 이 PC의 파일처럼 다룬다. ssh 대상 이름으로 닿는 머신만 된다.
 async function fetchRemote(on, path) {
@@ -147,6 +151,34 @@ async function download(on, path) {
     : await exec("node", ["-e", "require('fs').cpSync(process.argv[1], process.argv[2], { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true })", osPath(path), dst], { timeout: 3600000 });
   if (r.code !== 0) throw new Error(r.stderr || "복사 실패");
   return dst;
+}
+
+async function revealInFileManager({ on, path, dir }) {
+  const platform = window()?.platform;
+  if (on) {
+    const machine = await machineInfo(on);
+    if (platform === "windows" && isWslMachine(machine)) {
+      const result = await exec("wslpath", ["-w", path], { on, timeout: 8000 });
+      const translated = result.code === 0 && windowsWslPath(result.stdout);
+      if (!translated) throw new Error(result.stderr || "WSL 경로를 Windows 경로로 바꾸지 못했습니다");
+      path = translated;
+    } else {
+      path = path.replace(/\/+$/, "");
+      if (!path) throw new Error("다운로드할 폴더나 파일을 선택하세요");
+      path = await download(on, path);
+    }
+  }
+
+  let failure;
+  for (const [cmd, args] of fileManagerCommands(platform, path, dir)) {
+    try {
+      const result = await exec(cmd, args, { timeout: 10000 });
+      // 탐색기는 이미 열린 창에 요청을 넘겼을 때도 1을 돌려준다.
+      if (result.code === 0 || platform === "windows" && result.code === 1) return;
+      failure = result.stderr || `${cmd} (종료 코드 ${result.code})`;
+    } catch (e) { failure = e?.message ?? String(e); }
+  }
+  throw new Error(failure);
 }
 // 영상과 소리는 받지 않고 ffmpeg·ffplay가 sftp로 필요한 만큼만 읽는다. 큰 영상도 앞부분만 읽어서 바로 뜬다.
 // 사용자·호스트·포트는 ssh 설정을 따르도록 `ssh -G`로 읽는다.
@@ -819,6 +851,7 @@ export default class Files extends View {
       return;
     }
     this.saved = new Map();
+    this.wslMachines = new Map();
     // 개발용: Ctrl+F 찾기(find), 로그 따라가기(following), git 변경(diff). 따라가기는 1초마다 끝을 다시 읽는다.
     this.treeW = Number(shared(TREEW)) || undefined;
     this.scroll = ScrollHandle.new(); this.find = null; this.following = false; this.diff = null;
@@ -880,6 +913,21 @@ export default class Files extends View {
     cx.spawn(async () => {
       try { await openFile(on ? await fetchToOpen(on, path) : path); }
       catch (e) { notify({ title: "파일을 열지 못했습니다", body: String(e), level: "error" }); }
+    });
+  }
+
+  revealLabel(on, dir) {
+    return fileManagerLabel(window()?.platform, dir, Boolean(on && !this.wslMachines.get(on)));
+  }
+
+  reveal(target, cx) {
+    if (this.revealing) return;
+    this.revealing = true;
+    cx.notify();
+    cx.spawn(async cx => {
+      try { await revealInFileManager(target); }
+      catch (e) { notify({ title: "파일 관리자에서 열지 못했습니다", body: String(e?.message ?? e), level: "error" }); }
+      finally { this.revealing = false; cx.notify(); }
     });
   }
 
@@ -1317,6 +1365,10 @@ export default class Files extends View {
       this.context = { key: next, cwd, on }; this.root = cwd; this.on = on; this.entries = new Map(); this.folders = new Set(saved?.folders);
       this.pending = new Set(); this.marks = {}; this.watched = null; this.error = null; this.limited = false; this.cancelCreate(); this.deleting = null;
       this.loading = false;
+      if (WIN() && on && !this.wslMachines.has(on)) cx.spawn(async cx => {
+        const machine = await machineInfo(on).catch(() => null);
+        if (machine) { this.wslMachines.set(on, isWslMachine(machine)); cx.notify(); }
+      });
     }
     if (!cwd || this.loading) return;
     const context = this.context;
@@ -1391,9 +1443,10 @@ export default class Files extends View {
 
   menuView(path, entry, t) {
     const close = cx => { this.menu = null; cx.notify(); };
-    return v_flex().id("tree-menu").w(190).p(4).rounded(8).border_1().border_color(t.border).bg(t.raised).shadow_md().text_size(13)
+    const label = this.revealLabel(this.on, entry.dir);
+    return v_flex().id("tree-menu").w(this.on ? 234 : 190).p(4).rounded(8).border_1().border_color(t.border).bg(t.raised).shadow_md().text_size(13)
       .on_mouse_down_out((_e, cx) => close(cx))
-      .children(treeMenu(entry).map(m => div().id(`tree-menu-${m.id}`).px(10).py(5).rounded(6).cursor_pointer().hover(s => s.bg(t.hover))
+      .children(treeMenu(entry, label).map(m => div().id(`tree-menu-${m.id}`).px(10).py(5).rounded(6).cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => { close(cx); this.menuAction(m.id, path, cx, entry); }).child(m.label)));
   }
 
@@ -1403,8 +1456,9 @@ export default class Files extends View {
     else if (id === "newFile" || id === "newFolder") this.startCreate(id === "newFolder" ? "folder" : "file", createParent(path, entry?.dir ?? true), entry?.at, cx);
     else if (id === "copy") { const p = copyPath(this.root, path); cx.write_to_clipboard(p); setShared(COPIED, p); }
     else if (id === "root") this.navigate(full, cx);
-    // 탐색기로 다운로드 폴더를 연다(사용자가 옮겨 둔 자리도 shell:Downloads가 따라간다). explorer는 성공해도 1을 돌려준다.
-    else if (id === "downloads") (WIN() ? exec("explorer", ["shell:Downloads"]) : exec("open", [`${home()}/Downloads`])).catch(() => null);
+    else if (id === "reveal") this.reveal({ on, path: copyPath(this.root, path), dir: entry.dir }, cx);
+    // Windows에서 옮겨 둔 다운로드 폴더는 shell:Downloads가 따라간다.
+    else if (id === "downloads") this.reveal({ on: null, path: WIN() ? "shell:Downloads" : `${home()}/Downloads`, dir: true }, cx);
     else if (id === "open") cx.spawn(async () => {
       try { await openFile(on ? await fetchToOpen(on, full) : full); }
       catch (e) { notify({ title: "파일을 열지 못했습니다", body: String(e?.message ?? e), level: "error" }); }
@@ -1738,6 +1792,10 @@ export default class Files extends View {
         .child(preview())
       : this.file || role === "viewer" && this.treeHidden ? preview() : tree().flex_1();
     const tools = role !== "tree";
+    const revealTarget = tools && this.file
+      ? { path: copyPath(this.fileRoot, this.file), on: this.fileOn, dir: false }
+      : { path: this.root, on: this.on, dir: true };
+    const revealLabel = this.revealLabel(revealTarget.on, revealTarget.dir);
     // 우클릭 메뉴와 새 파일·폴더 이름 칸은 우클릭한 마우스 자리에 띄운다(바깥을 누르거나 Esc를 누르면 닫힌다).
     const at = (id, p, content) => Popup.new(id, div().size(1)).absolute().left(p?.x ?? 40).top(p?.y ?? 80).anchor("top_left").content(content);
     return v_flex().id("files").relative().size_full().min_h(0).when(role !== "tree", el => el.rounded(10).border_1().border_color(t.border)).overflow_hidden().bg(t.background).text_color(t.foreground).text_size(13)
@@ -1796,6 +1854,7 @@ export default class Files extends View {
           this.copied = true; cx.notify();
           cx.timer.after(1500, cx => { this.copied = false; cx.notify(); });
         })))
+        .when(tools && Boolean(revealTarget.path), el => el.child(button("files-reveal", this.revealing ? "여는 중…" : revealLabel, cx => this.reveal(revealTarget, cx))))
         .when(tools && Boolean(this.file) && native, el => el.child(button("files-open", kind === "html" ? "브라우저에서 열기" : this.fileOn ? "복사본을 기본 앱으로 열기" : "기본 앱으로 열기", cx => this.open(cx)))))
       .when(tools && Boolean(this.info) && Boolean(this.file), el => el.child(h_flex().id("files-info").h(24).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border).text_size(11.5).text_color(t.dim)
         .child(div().flex_1().min_w(0).truncate().child(this.info))

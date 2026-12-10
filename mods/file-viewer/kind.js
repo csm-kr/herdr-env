@@ -318,6 +318,36 @@ export function localPath(path, platform) {
   return platform === "windows" ? winPath(path) : path;
 }
 
+export function fileManagerLabel(platform, dir, copy = false) {
+  const manager = platform === "windows" ? "탐색기" : platform === "macos" ? "Finder" : "파일 관리자";
+  return (copy ? "다운로드 후 " : "") + manager + (dir ? "에서 열기" : "에서 보기");
+}
+
+export function fileManagerCommands(platform, path, dir) {
+  if (platform === "windows") {
+    const nativePath = localPath(path, platform);
+    return [["explorer.exe", dir ? [nativePath] : ["/select,", nativePath]]];
+  }
+  if (platform === "macos") return [["open", dir ? [path] : ["-R", path]]];
+  if (dir) return [["xdg-open", [path]]];
+  const uri = "file://" + path.split("/").map(part => encodeURIComponent(part).replace(/'/g, "%27")).join("/");
+  return [
+    ["gdbus", ["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path",
+      "/org/freedesktop/FileManager1", "--method", "org.freedesktop.FileManager1.ShowItems", "['" + uri + "']", "''"]],
+    ["xdg-open", [path.slice(0, path.lastIndexOf("/")) || "/"]],
+  ];
+}
+
+export function isWslMachine(machine) {
+  return Boolean(machine?.via && /^(?:"(?:[^"]*\\)?wsl(?:\.exe)?"|(?:[^\s"]*\\)?wsl(?:\.exe)?)(?:\s|$)/i.test(machine.target.trimStart()));
+}
+
+export function windowsWslPath(output) {
+  const path = output.replace(/\r?\n$/, "");
+  if (/[\r\n\0]/.test(path)) return null;
+  return /^(?:[a-z]:\\|\\\\(?:wsl\.localhost|wsl\$)\\[^\\]+(?:\\|$))/i.test(path) ? path : null;
+}
+
 // 그림(w×h)을 영역 box 안에 비율을 지켜 맞춘 크기. 영역보다 작은 그림은 키우지 않는다.
 // 크기를 모르면(0) 영역의 짧은 변으로 정사각형을 잡는다.
 export function fit(box, w, h) {
@@ -598,7 +628,7 @@ export function freeName(name, taken) {
 
 // 트리에서 우클릭하면 뜨는 메뉴. 다운로드는 이 PC의 다운로드 폴더로 가져온다(다른 머신은 scp).
 // 트리의 빈 곳(entry.top: 맨 위 폴더)은 새 파일·새 폴더만.
-export function treeMenu(entry) {
+export function treeMenu(entry, revealLabel) {
   const create = [{ id: "newFile", label: "새 파일" }, { id: "newFolder", label: "새 폴더" }];
   if (entry.top) return create;
   return [
@@ -607,6 +637,7 @@ export function treeMenu(entry) {
     { id: "downloads", label: "다운로드 폴더 열기" },
     { id: "copy", label: "경로 복사" },
     entry.dir ? { id: "root", label: "이 폴더를 루트로" } : { id: "open", label: "기본 앱으로 열기" },
+    ...(revealLabel ? [{ id: "reveal", label: revealLabel }] : []),
     { id: "delete", label: "삭제" },
   ];
 }
