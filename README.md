@@ -39,9 +39,13 @@ Claude Code가 하는 순서는 [CLAUDE.md](CLAUDE.md)에 적어 두었습니다
 
 Herdr 안에서 VS Code를 열지 않고 파일을 바로 보는 미리보기 탭입니다. 이 PC의 파일과 `hc machine`으로 연결한 다른 머신(ssh)의 파일을 모두 엽니다.
 
+터미널에 보이는 이미지 경로를 Windows에서 **Ctrl+클릭**, Mac에서 **Cmd+클릭**하면 이 탭에서 엽니다. Codex 오른쪽에 잘못된 경로로 `File not found`가 떴다면 그 상태에서 **Ctrl+Shift+G**를 누릅니다.
+
+`sm-init`으로 설치할 때도 Herdr를 열어 두세요. 기본 레이아웃을 사용 중이면 설치 과정에서 Herdr가 개인 복사본을 만들어 전환합니다. 기존 개인 레이아웃은 그대로 씁니다. 앱을 닫고 설치했다면 앱을 연 뒤 `node ~/herdr-env/viewer-layout.mjs`를 실행합니다.
+
 - 그림(확대·축소, 움직이는 GIF·WebP), 영상(장면 자리에 붙는 mpv 창), 소리(재생 막대), 마크다운, Mermaid, HTML(Chrome·Edge로 그린 실제 모습), CSV 표, PDF(쪽 그림·확대·글 찾기), 코드 편집·저장
 - Ctrl+F 찾기, 로그 따라가기, git 변경(diff), 경로 복사, 프로젝트 루트 오가기, 트리 너비 끌기
-- 미리보기 상단과 트리 우클릭에서 파일의 위치를 Finder, Windows 탐색기, Linux 파일 관리자로 열기. Windows에 연결한 WSL 경로는 탐색기에서 직접 열고, SSH 머신은 다운로드한 복사본을 엽니다.
+- 미리보기 상단과 트리 우클릭에서 파일의 위치를 Finder, Windows 탐색기, Linux 파일 관리자로 열기. Windows에 연결한 WSL 경로는 탐색기에서 직접 열고, SSH 머신은 설정한 네트워크 공유가 있으면 그 위치를 열고, 없으면 다운로드한 복사본을 엽니다.
 - 트리 우클릭: 새 파일·새 폴더 만들기, 삭제(이 PC는 휴지통으로), 다운로드 폴더로 받기(다른 머신은 scp), 다운로드 폴더 열기, 경로 복사, 기본 앱으로 열기
 - `herdrview://` 링크를 Ctrl+클릭하면 그 파일을 그 시각으로 엽니다(Windows).
 

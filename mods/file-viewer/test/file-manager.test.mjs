@@ -49,3 +49,12 @@ test("파일과 폴더 메뉴에서 파일 관리자를 열 수 있고 원격 �
     assert.deepEqual(viewer.treeMenu({ dir }, label).find(item => item.id === "reveal"), { id: "reveal", label });
   }
 });
+
+test("재설치해도 다른 머신의 폴더를 PC에 연결해 둔 공유 경로로 열 수 있다", () => {
+  const shares = { dev: { "/home/me/qa/": "Z:/qa/" }, mac: { "/home/me/qa": "/Volumes/qa" } };
+  assert.equal(viewer.sharePath(shares, "dev", "/home/me/qa/그림.png"), "Z:/qa/그림.png");
+  assert.equal(viewer.sharePath(shares, "mac", "/home/me/qa/a.png"), "/Volumes/qa/a.png");
+  assert.equal(viewer.sharePath(shares, "dev", "/home/me/qa-old/a.png"), null);
+  assert.equal(viewer.sharePath(shares, "other", "/home/me/qa/a.png"), null);
+  assert.equal(viewer.sharePath(null, "dev", "/home/me/qa/a.png"), null);
+});

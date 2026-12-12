@@ -9,8 +9,9 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, TextView, ScrollHandle, InputState, Input, Popup } from "gpui-base";
 import * as fs from "fs/promises";
-import { shared, setShared } from "herdr";
-import { fileManagerCommands, fileManagerLabel, isWslMachine, windowsWslPath } from "./kind.js";
+import { shared, setShared, terminalRows } from "herdr";
+import { codexErrorImage } from "./kind.js";
+import { fileManagerCommands, fileManagerLabel, isWslMachine, windowsWslPath, sharePath } from "./kind.js";
 import { spaces, panes, focused, exec, readTextFile, writeTextFile, watchFolder, theme, settings, window, props, appHome, notify, run, closeOverlay, hc, machines, home, nextCommand } from "herdr";
 import { kindOf, psQuote, localPath, ffplayArgv, fit, remoteName, clock, position, seekTo, clickToSeconds, ffplayArgs, parseSshG, sftpUrl, parseOpenRequest, parseLinkRequest, parseClipboardLink, locateOpenCandidate, copyPath, playBadge, viewerToggle, rightOf, folderRequest, rootStep, repoRoot, parseRelative, pickNewest, machineCandidates, pickFolder, remoteListArgs, splitMermaid, mermaidName, browserCandidates, isDark, htmlShotKey, htmlWidth, isAnimatable, frameAt, nextFrameIn, animLayers, zoomStep, parseCsv, findLines, tailLines, parseDiff, showMediaBar, mpvWindowArgs, mpvDockArgs, dockRect, dockLine, toUnits, quoteArgs, clampTree, initialSeen, readyRemotes, currentSpace, cacheToDelete, csvWidths, extOf, gitMarks, mpvCandidates, splitPath, formatSize, formatDate, parseFindListing, mediaSummary, breadcrumbs, imageSize, discardGate, follows, freeName, treeMenu, parsePdfInfo, pdfNext, pdfPageFile, pdftoppmArgs, popplerCandidates, pdfKey, findRepoRoot, direntEntries, mergeStats, createParent, checkNewName, newName, createCommand, animByFfmpeg, animFfmpegArgs, animDurations, animFrameFiles, deleteCommand, deleteNotice, htmlAssets, htmlBundle, reloadFile } from "./kind.js";
 
@@ -789,7 +790,7 @@ async function openFromClipboard(clip, cx, base = null) {
   try { used = localStorage.getItem("opened-clipboard-path") ?? ""; } catch {}
   const fresh = base || (clip !== used && clip !== shared(COPIED));
   const link = fresh ? parseClipboardLink(clip) : null;
-  const request = link ? [[{ path: link.path, t: link.t }]] : fresh ? parseOpenRequest(clip) : null;
+  const request = link ? [[{ path: link.path, t: link.t }]] : fresh ? parseOpenRequest(clip, base?.cwd ?? focused()?.cwd) : null;
   try {
     if (request) {
       try { localStorage.setItem("opened-clipboard-path", clip); } catch {}
@@ -816,6 +817,13 @@ async function openFromClipboard(clip, cx, base = null) {
       await openInViewer({ folder, on, file, t: rel.t, b: null }, cx);
       return;
     }
+    // 새로 복사한 경로가 없을 때만 현재 터미널의 Codex 오류 패널을 확인한다.
+    const f = focused();
+    if (f?.terminal && f.cwd?.startsWith("/") && !panes().find(p => p.pane === f.pane)?.scroll) {
+      const rows = terminalRows(f.terminal, 0, 20)?.rows ?? [];
+      const image = codexErrorImage(rows.map(row => row.cells.map(c => c.text || " ").join("")), f.cwd);
+      if (image) return await openInViewer({ ...splitPath(image), on: f.terminal.includes("/") ? f.terminal.split("/")[0] : null }, cx);
+    }
     // 경로가 없으면 미리보기 탭을 오간다. 예전에 분할 창으로 연 뷰어가 이 탭에 있으면 그것을 닫는다.
     if (shown) run("pane.close", { pane: shown.pane }); else await toggleViewer(cx);
   } finally { closeAndShow(overlay); }
@@ -828,12 +836,17 @@ export default class Files extends View {
       let clip = "";
       try { clip = cx.read_from_clipboard() ?? ""; } catch {}
       cx.spawn(async cx => {
-        // 경로 열기(path-picker)에서 방금 고른 경로가 먼저다.
+        // 이미지 링크나 경로 열기(path-picker)에서 방금 고른 경로가 먼저다.
         const req = shared(REQUEST);
         let usedReq = "";
         try { usedReq = localStorage.getItem("opened-request") ?? ""; } catch {}
         if (req && Date.now() - req.seq < 10000 && String(req.seq) !== usedReq) {
           try { localStorage.setItem("opened-request", String(req.seq)); } catch {}
+          if (req.image) {
+            try { await openInViewer({ ...splitPath(req.image), on: req.on }, cx); }
+            finally { closeAndShow(props().overlay); }
+            return;
+          }
           return openFromClipboard(req.text, cx, { cwd: req.cwd, on: req.on ?? null });
         }
         const link = parseLinkRequest(await readTextFile(`${appHome()}/${LINK}`).catch(() => null), Date.now());
@@ -852,6 +865,11 @@ export default class Files extends View {
     }
     this.saved = new Map();
     this.wslMachines = new Map();
+    // 다른 머신의 폴더를 네트워크 공유로 잡아 둔 PC는 data/file-viewer/shares.json에 적어 둔다(kind.js의 sharePath).
+    this.shares = null;
+    cx.spawn(async cx => {
+      try { this.shares = JSON.parse(await readTextFile(`${appHome()}/data/file-viewer/shares.json`)); cx.notify(); } catch {}
+    });
     // 개발용: Ctrl+F 찾기(find), 로그 따라가기(following), git 변경(diff). 따라가기는 1초마다 끝을 다시 읽는다.
     this.treeW = Number(shared(TREEW)) || undefined;
     this.scroll = ScrollHandle.new(); this.find = null; this.following = false; this.diff = null;
@@ -916,8 +934,8 @@ export default class Files extends View {
     });
   }
 
-  revealLabel(on, dir) {
-    return fileManagerLabel(window()?.platform, dir, Boolean(on && !this.wslMachines.get(on)));
+  revealLabel(on, dir, path) {
+    return fileManagerLabel(window()?.platform, dir, Boolean(on && !this.wslMachines.get(on) && !sharePath(this.shares, on, path)));
   }
 
   reveal(target, cx) {
@@ -925,7 +943,8 @@ export default class Files extends View {
     this.revealing = true;
     cx.notify();
     cx.spawn(async cx => {
-      try { await revealInFileManager(target); }
+      const shared = target.on && sharePath(this.shares, target.on, target.path);
+      try { await revealInFileManager(shared ? { ...target, on: null, path: shared } : target); }
       catch (e) { notify({ title: "파일 관리자에서 열지 못했습니다", body: String(e?.message ?? e), level: "error" }); }
       finally { this.revealing = false; cx.notify(); }
     });
@@ -1443,7 +1462,7 @@ export default class Files extends View {
 
   menuView(path, entry, t) {
     const close = cx => { this.menu = null; cx.notify(); };
-    const label = this.revealLabel(this.on, entry.dir);
+    const label = this.revealLabel(this.on, entry.dir, copyPath(this.root, path));
     return v_flex().id("tree-menu").w(this.on ? 234 : 190).p(4).rounded(8).border_1().border_color(t.border).bg(t.raised).shadow_md().text_size(13)
       .on_mouse_down_out((_e, cx) => close(cx))
       .children(treeMenu(entry, label).map(m => div().id(`tree-menu-${m.id}`).px(10).py(5).rounded(6).cursor_pointer().hover(s => s.bg(t.hover))
@@ -1795,7 +1814,7 @@ export default class Files extends View {
     const revealTarget = tools && this.file
       ? { path: copyPath(this.fileRoot, this.file), on: this.fileOn, dir: false }
       : { path: this.root, on: this.on, dir: true };
-    const revealLabel = this.revealLabel(revealTarget.on, revealTarget.dir);
+    const revealLabel = this.revealLabel(revealTarget.on, revealTarget.dir, revealTarget.path);
     // 우클릭 메뉴와 새 파일·폴더 이름 칸은 우클릭한 마우스 자리에 띄운다(바깥을 누르거나 Esc를 누르면 닫힌다).
     const at = (id, p, content) => Popup.new(id, div().size(1)).absolute().left(p?.x ?? 40).top(p?.y ?? 80).anchor("top_left").content(content);
     return v_flex().id("files").relative().size_full().min_h(0).when(role !== "tree", el => el.rounded(10).border_1().border_color(t.border)).overflow_hidden().bg(t.background).text_color(t.foreground).text_size(13)

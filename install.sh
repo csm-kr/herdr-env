@@ -71,7 +71,9 @@ if command -v git >/dev/null 2>&1; then
 else yellow 'git이 없어 git 그래프 모드를 받지 못했습니다. xcode-select --install 뒤에 다시 돌리세요.'; fi
 
 # 3. 단축키와 option_as_alt
-if command -v node >/dev/null 2>&1; then node "$here/keys-mac.mjs" "$app"
+if command -v node >/dev/null 2>&1; then
+  node "$here/keys-mac.mjs" "$app"
+  node "$here/viewer-layout.mjs"
 else yellow 'node가 없어 단축키를 맞추지 못했습니다. node를 설치한 뒤 다시 돌리세요.'; fi
 
 # 4. 스킬 복사

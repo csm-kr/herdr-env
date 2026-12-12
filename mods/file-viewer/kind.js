@@ -348,6 +348,16 @@ export function windowsWslPath(output) {
   return /^(?:[a-z]:\\|\\\\(?:wsl\.localhost|wsl\$)\\[^\\]+(?:\\|$))/i.test(path) ? path : null;
 }
 
+// 다른 머신의 폴더를 이 PC에서 네트워크 공유(Samba 등)로 볼 수 있으면 그 주소를 돌려준다. 복사하지 않고 원본을 연다.
+// shares: { "<머신 이름>": { "<그 머신의 폴더>": "<이 PC에서 보이는 주소>" } }. 공유 밖의 경로는 null.
+export function sharePath(shares, on, path) {
+  for (const [folder, share] of Object.entries(shares?.[on] ?? {})) {
+    const base = folder.replace(/\/+$/, "");
+    if (path === base || path.startsWith(base + "/")) return share.replace(/[\\/]+$/, "") + path.slice(base.length);
+  }
+  return null;
+}
+
 // 그림(w×h)을 영역 box 안에 비율을 지켜 맞춘 크기. 영역보다 작은 그림은 키우지 않는다.
 // 크기를 모르면(0) 영역의 짧은 변으로 정사각형을 잡는다.
 export function fit(box, w, h) {
@@ -696,6 +706,53 @@ export function remoteListArgs(path) {
 }
 
 // Ctrl+클릭한 herdrview: 링크의 기록(link.txt: "<받은 시각 ms>\n<주소>")을 읽는다.
+// Codex가 절대 경로 앞의 U+200C를 상대 경로의 첫 글자로 보고 작업 폴더를 붙이는 경우가 있다.
+function cleanAbsolute(path, cwd) {
+  const prefix = cwd && cwd.replace(/\/+$/, "") + "/\u200c/";
+  if (prefix && path.startsWith(prefix)) return path.slice(prefix.length - 1);
+  return path.replace(/^\u200c(?=\/)/, "");
+}
+
+export function imageLinkRequest({ link, source }) {
+  if (link.kind !== "file") return null;
+  let image = link.path;
+  if (!image) {
+    image = link.raw;
+    if (/^file:/i.test(image)) {
+      const uri = image.match(/^file:\/\/(?:localhost)?(\/[^?#]*)$/i);
+      if (!uri) return null;
+      try { image = decodeURIComponent(uri[1]); } catch { return null; }
+    }
+    const cleaned = cleanAbsolute(image, source.cwd);
+    if (!source.machine && (cleaned === image || !source.cwd?.startsWith("/"))) return null;
+    image = cleaned;
+    if (/^(?:\/\/|[~$]|[a-z][\w+.-]*:)/i.test(image)) return null;
+    if (!image.startsWith("/")) {
+      if (!source.cwd?.startsWith("/")) return null;
+      image = source.cwd.replace(/\/+$/, "") + "/" + image.replace(/^\.\//, "");
+    }
+  }
+  if (/[\r\n\0]/.test(image) || kindOf(image) !== "image") return null;
+  return { image, on: source.machine ?? null };
+}
+
+// Codex의 오류 패널에서만 줄이 꺾인 폴더를 합친다. 화면에는 U+200C가 빠져 //로 보일 수 있다.
+export function codexErrorImage(lines, cwd) {
+  if (!cwd?.startsWith("/")) return null;
+  const panel = lines.map(line => line.includes("│") ? line.slice(line.lastIndexOf("│") + 1).trim() : "");
+  const i = panel.indexOf("File not found");
+  if (i < 0 || panel[i + 1] !== "" || !panel[i + 3]?.startsWith("in /")) return null;
+  const name = panel[i + 2];
+  if (kindOf(name) !== "image" || /[\/\\]/.test(name)) return null;
+  const end = panel.indexOf("", i + 4);
+  if (end < 0 || !panel[end + 1]?.startsWith("This file may have moved")) return null;
+  const folder = panel.slice(i + 3, end).join("").slice(3);
+  const base = cwd.replace(/\/+$/, "") + "/";
+  if (!folder.startsWith(base) || !folder.endsWith("/")) return null;
+  const path = cleanAbsolute(folder.slice(base.length), null);
+  return /^\/[^/]/.test(path) ? path + name : null;
+}
+
 // 주소는 herdrview://<머신>/<절대 경로>#t=<시각>. 머신 칸이 비면 machine은 null(뷰어가 정한다).
 // Windows 경로는 herdrview:///C:/… 로 쓴다. maxAge(ms)보다 오래됐거나 읽을 수 없으면 null.
 export function parseLinkRequest(text, now, maxAge = 10000) {
@@ -747,12 +804,12 @@ export function pickNewest(found) {
 // 붙여 본다. 어디까지가 경로인지 글만으로는 알 수 없어서, 경로마다 후보를 긴 것부터 돌려준다: [[{path, t}, …], …].
 // 실제로 있는 파일은 뷰어가 머신에 물어 고른다.
 const START = /^[`'"(<]*(?:\/|[A-Za-z]:[\\/])/;
-export function parseOpenRequest(text) {
+export function parseOpenRequest(text, cwd) {
   if (!text || text.length > 4096) return null;
   const groups = [], joins = new Set();
   let open = false;
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
+    const line = cleanAbsolute(raw.trim(), cwd);
     if (START.test(line)) {
       if (groups.length === 2) break;
       // 화면 폭에서 "/" 자리로 꺾이면 다음 줄도 / 로 시작한다. 앞줄이 아직 끝나지 않은 경로면 이어 붙일 수도 있다고 표시한다.

@@ -19,6 +19,9 @@ foreach ($m in 'file-viewer', 'path-picker', 'graph-toggle', 'image-paste') {
 
 & (Join-Path $PSScriptRoot 'keys.ps1')
 & (Join-Path $mods 'file-viewer\install.ps1') -Install:$Install
+if (Get-Command node -ErrorAction SilentlyContinue) {
+  node (Join-Path $PSScriptRoot 'viewer-layout.mjs')
+} else { Write-Warning 'Node 설치 뒤 Herdr를 열고 node viewer-layout.mjs 를 실행하세요.' }
 
 # git 그래프: 남이 만든 모드라 이 저장소에 복사해 두지 않고, 코드를 읽어 본 판(태그)을 받는다. 올릴 때는 새 판을 읽어 본 뒤 태그를 바꾼다.
 $graphTag = 'v0.3.3'
